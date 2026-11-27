@@ -1,21 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { avatarReaction } from "@/lib/avatar-reaction";
 import {
-  createCometFlight,
-  recordCometTrail,
-  drawCometFire,
-  paintCometHead, COMET_HEAD_SIZE, COMET_VARIANTS,
+  createTidalStream, crossedHorizon, drawAccretion, drawBlackHoleDamage, drawTidalStream, feedAccretion,
+  growBlackHole, HORIZON, HOLE_HEIGHT, HOLE_WIDTH, paintBlackHole, pullIntoHole, respawnPlanet, START_RADIUS,
+  stepAntimatter, stepTidalStream, textBulge, tidalShape,
+  type AccretionShard, type AntimatterMissile, type BlackHole, type TidalStream,
+} from "@/lib/black-hole";
+import {
+  COMET_HEAD_SIZE, COMET_VARIANTS, createCometFlight, drawCometFire, paintCometHead, recordCometTrail,
   type CometFlight,
 } from "@/lib/comet-flight";
-import styles from "./SpaceSimulation.module.css";
 import { PHYSICS_STEP, seedOrbits, stepGravity, type GravityBody } from "@/lib/gravity";
-import { createTidalStream, crossedHorizon, drawTidalStream, growBlackHole, HORIZON, HOLE_HEIGHT, HOLE_WIDTH, paintBlackHole, pullIntoHole, respawnPlanet, START_RADIUS, stepTidalStream, tidalShape, type BlackHole, type TidalStream } from "@/lib/black-hole";
-import { createUfo, createUfoAtlas, drawUfo, drawAntimatter, fireAntimatter, steerUfo, type Ufo } from "@/lib/ufos";
-import { drawBlackHoleDamage, stepAntimatter, textBulge, type AntimatterMissile } from "@/lib/black-hole";
-import { avatarReaction } from "@/lib/avatar-reaction";
-import { drawAccretion, feedAccretion, type AccretionShard } from "@/lib/black-hole";
-import { UFO_WIDTH, UFO_HEIGHT } from "@/lib/ufos";
+import {
+  createUfo, createUfoAtlas, drawAntimatter, drawUfo, fireAntimatter, steerUfo, UFO_HEIGHT, UFO_WIDTH,
+  type Ufo,
+} from "@/lib/ufos";
+import styles from "./SpaceSimulation.module.css";
 
 export function SpaceSimulation() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -52,7 +54,7 @@ export function SpaceSimulation() {
     let pointerY = innerHeight * .4;
     let lastPointerMove = 0, nextDriftTarget = 0, driftX = 0, driftY = 0;
     let elapsed = 0, lastHoleFrame = -1;
-    let captures = 0, lastDebris = 0;
+    let lastDebris = 0;
     const debris: (GravityBody & { life: number; color: string; size: number })[] = [];
     let streams: { effect: TidalStream; image: HTMLCanvasElement }[] = [];
     const cometHeads: ImageData[] = [];
@@ -84,7 +86,7 @@ export function SpaceSimulation() {
           mass: 0, life: .5 + Math.random() * .8, color: i % 3 ? color : "#ffe8ae", size: 2 + Math.random() * 3 });
       }
     };
-    let request = 0, previous = 0, accumulated = 0, worldHeight = 0, lastDiagnostic = 0;
+    let request = 0, previous = 0, accumulated = 0, worldHeight = 0;
     let anchorsDirty = true;
     // Reading scrollY after transform writes forces a synchronous style flush.
     // Capture it in the scroll handler, never between animation-frame writes.
@@ -93,7 +95,6 @@ export function SpaceSimulation() {
     let flights: { path: CometFlight; delay: number; width: number; source: HTMLCanvasElement | null; disrupted: boolean; disruptedAt: number }[] = [];
     let ufos: Ufo[] = [];
     let missiles: AntimatterMissile[] = [];
-    let missileHits = 0;
     let nextMissileAt = 0;
     let lastMissileHit = -Infinity, lastDamageFrame = -1;
     let ufoAtlas: HTMLCanvasElement | null | undefined;
@@ -193,10 +194,7 @@ export function SpaceSimulation() {
             }
           }
         });
-        for (const missile of missiles) if (stepAntimatter(missile, hole, PHYSICS_STEP)) {
-          missileHits++;
-          lastMissileHit = elapsed;
-        }
+        for (const missile of missiles) if (stepAntimatter(missile, hole, PHYSICS_STEP)) lastMissileHit = elapsed;
         missiles = missiles.filter((missile) => missile.age < (missile.hit ? .4 : 3));
         const liveUfos = ufos.filter((ufo) => ufo.delay <= 0);
         const livePlanets = planets.filter((planet) => planet.delay <= 0);
@@ -206,7 +204,6 @@ export function SpaceSimulation() {
         stepGravity(bodies, PHYSICS_STEP);
         bodies.forEach((body, i) => {
           if (!starts[i] || !crossedHorizon(starts[i].x, starts[i].y, body, hole)) return;
-          captures++;
           growBlackHole(hole, body.mass);
           const planet = livePlanets[i];
           shed(body, planet ? 18 : 8, planet?.color ?? "#ff9e60");
@@ -329,7 +326,6 @@ export function SpaceSimulation() {
         if (ufoAtlas === undefined) ufoAtlas = createUfoAtlas();
         if (ufoAtlas) drawUfo(context, ufoAtlas, ufo, elapsed, canvas.width);
       }
-      let visibleFlights = 0;
       nodes.current.forEach((node, i) => {
         const flight = flights[i];
         if (!node || !flight) return;
@@ -371,7 +367,6 @@ export function SpaceSimulation() {
           node.style.filter = `sepia(1) saturate(4) hue-rotate(${flight.path.hue - 25}deg)`;
           node.dataset.hue = String(flight.path.hue);
         }
-        visibleFlights++;
       });
       // Transfer each absorbed texture slice once, before removing exhausted streams.
       accretion = accretion.filter((shard) => elapsed - shard.born < 5);
@@ -418,16 +413,6 @@ export function SpaceSimulation() {
           drawBlackHoleDamage(holeContext, damageAge);
           lastHoleFrame = frame; lastDamageFrame = damageFrame; lastAccretionFrame = accretionFrame;
         }
-      }
-      if (now - lastDiagnostic >= 250) {
-        canvas.dataset.frame = now.toFixed(1);
-        canvas.dataset.gravityBodies = String(planets.length + visibleFlights + ufos.filter((ufo) => ufo.delay <= 0).length);
-        canvas.dataset.ufoCount = String(ufos.length);
-        canvas.dataset.cometCount = String(flights.length);
-        canvas.dataset.antimatterHits = String(missileHits);
-        canvas.dataset.blackHoleCaptures = String(captures);
-        canvas.dataset.blackHoleRadius = String(hole.radius);
-        lastDiagnostic = now;
       }
       request = requestAnimationFrame(tick);
     };

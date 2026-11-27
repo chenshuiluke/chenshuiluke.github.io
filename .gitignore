@@ -30,5 +30,6 @@ next-env.d.ts
 
 # velite content output
 .velite/
+public/rss.xml
 .claude
 .context

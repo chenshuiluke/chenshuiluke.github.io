@@ -5,7 +5,7 @@ export function Avatar() {
   return (
     <div className={styles.wrap} data-space-avatar>
       <Image
-        src="/luke-avatar-pixel-cutout.png"
+        src="/luke-avatar-pixel.webp"
         alt="Luke"
         width={440}
         height={440}

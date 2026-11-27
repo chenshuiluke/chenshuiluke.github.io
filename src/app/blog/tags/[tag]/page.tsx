@@ -21,7 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tag } = await params;
   return {
-    title: `#${tag} — Blog — Luke Chen Shui`,
+    title: `#${tag} — Blog`,
   };
 }
 

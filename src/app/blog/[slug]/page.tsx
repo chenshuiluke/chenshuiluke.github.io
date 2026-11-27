@@ -8,12 +8,14 @@ import { TagPill } from "@/components/Blog/TagPill";
 import { ReadingProgress } from "@/components/Blog/ReadingProgress";
 import { AuthorCard } from "@/components/Blog/AuthorCard";
 import { ContinueReading } from "@/components/Blog/ContinueReading";
+import { formatDate } from "@/lib/format-date";
+import { GITHUB_URL, OG_IMAGE, SITE_NAME } from "@/lib/site";
 import styles from "../blog.module.css";
 
 const AUTHOR = {
-  name: "Luke Chen Shui",
+  name: SITE_NAME,
   bio: "Full Stack Software Engineer in Jamaica. Writes about games, fragrances, tools, photography, anime and other random stuff.",
-  followHref: "https://github.com/chenshuiluke",
+  followHref: GITHUB_URL,
 };
 
 interface Params {
@@ -33,17 +35,25 @@ export async function generateMetadata({
   const post = posts.find((p) => p.slug === slug);
   if (!post) return {};
   return {
-    title: `${post.title} — Luke Chen Shui`,
+    title: post.title,
     description: post.summary,
+    alternates: {
+      canonical: post.permalink,
+      types: { "application/rss+xml": "/rss.xml" },
+    },
+    openGraph: {
+      type: "article",
+      siteName: SITE_NAME,
+      title: post.title,
+      description: post.summary,
+      url: post.permalink,
+      publishedTime: post.date,
+      modifiedTime: post.updated,
+      authors: [SITE_NAME],
+      tags: post.tags,
+      images: [post.cover ? post.cover.src : OG_IMAGE],
+    },
   };
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 }
 
 export default async function PostPage({

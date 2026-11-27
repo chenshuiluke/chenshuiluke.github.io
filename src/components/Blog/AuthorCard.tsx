@@ -4,7 +4,7 @@ import styles from "./AuthorCard.module.css";
 export function AuthorCard({
   name,
   bio,
-  avatar = "/luke-avatar.png",
+  avatar = "/luke-avatar.webp",
   followHref,
 }: {
   name: string;

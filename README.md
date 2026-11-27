@@ -10,7 +10,7 @@ Planets, moons, and comets share a 2D, softened Newtonian gravity simulation (`s
 
 Scrolling moves the camera through document-space bodies. Escaped comets are recycled only beyond the world bounds; captured comets keep orbiting. Resizing the page width re-seeds the layout, while phone browser-chrome height changes do not. Reduced motion disables the simulation. Fiery trails are emitted from recorded physical positions, with ballistic embers that fade independently. Stars and nebulae remain decorative backgrounds, not massive bodies.
 
-Planet artwork is served from `public/space/` at canvas resolution (384×192 terrain), losslessly encoded. Run `npm run assets:space` after changing the original artwork. Comet nuclei are generated and cached as pixel art. Visible planets share decoded textures and sphere projections; offscreen planets defer initialization. Layout anchors are cached until scrolling/resizing, and comet emission data is reused across frames.
+Original artwork lives in `assets/` and is not deployed. `npm run assets` writes the sizes the site renders into `public/`: planet terrain at canvas resolution (384×192, lossless) and the avatars as WebP. Run it after changing the originals. Comet nuclei are generated and cached as pixel art. Visible planets share decoded textures and sphere projections; offscreen planets defer initialization. Layout anchors are cached until scrolling/resizing, and comet emission data is reused across frames.
 
 ```bash
 npm install
@@ -110,7 +110,8 @@ Schema lives in `velite.config.ts`. Edit there to add fields.
 - `/blog` — index, sorted by date desc
 - `/blog/<slug>` — post page
 - `/blog/tags/<tag>` — tag archive
-- `/rss.xml` — RSS feed (regenerated on every build)
+- `/rss.xml` — RSS feed (generated on every build, not committed)
+- `/sitemap.xml` — generated from published posts
 
 ### Recommended editors
 

@@ -1,52 +1,30 @@
 .footer {
   position: relative;
-  width: 100%;
-  min-height: 60vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
   z-index: 5;
-  text-align: center;
-}
-
-.title {
-  font-family: var(--font-fredoka), "Fredoka One", cursive;
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  color: var(--cream);
-  margin-bottom: 1rem;
-  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-}
-
-.sub {
-  font-size: 1rem;
-  color: var(--cream);
-  opacity: 0.7;
-  margin-bottom: 2rem;
+  padding: 2rem 1.5rem 3.5rem;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.8rem 1.4rem;
+  gap: 0.4rem 1.6rem;
+  font-family: var(--font-pixel), monospace;
   font-size: 0.85rem;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .links a {
-  color: var(--cream);
-  opacity: 0.6;
-  text-decoration: none;
-  transition: opacity 0.2s;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 6px;
+  color: #b9c0cf;
+  text-decoration: none;
+  transition: color 0.2s;
 }
 
 .links a:hover {
-  opacity: 1;
+  color: #e9c789;
 }

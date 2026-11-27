@@ -1,26 +1,13 @@
-import type { Metadata } from "next";
-import {
-  Alfa_Slab_One,
-  Fredoka,
-  Inter,
-  JetBrains_Mono,
-  Nunito,
-  Pixelify_Sans,
-  Source_Serif_4,
-} from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Nunito, Pixelify_Sans } from "next/font/google";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
+// Only the fonts every page uses. The blog's reading fonts load in its own layout.
 const pixel = Pixelify_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-pixel",
-  display: "swap",
-});
-
-const fredoka = Fredoka({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-fredoka",
   display: "swap",
 });
 
@@ -31,38 +18,20 @@ const nunito = Nunito({
   display: "swap",
 });
 
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-const sans = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
-const alfaSlab = Alfa_Slab_One({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-alfa-slab",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Luke Chen Shui",
-  description: "Full Stack Software Engineer",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s — ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  alternates: { types: { "application/rss+xml": "/rss.xml" } },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [OG_IMAGE],
+  },
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: [
       { url: "/avatar-head-32.png", sizes: "32x32", type: "image/png" },
@@ -72,16 +41,15 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = { themeColor: "#0d1826" };
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${fredoka.variable} ${nunito.variable} ${serif.variable} ${sans.variable} ${mono.variable} ${alfaSlab.variable} ${pixel.variable}`}
-    >
+    <html lang="en" className={`${nunito.variable} ${pixel.variable}`}>
       <body>{children}</body>
     </html>
   );

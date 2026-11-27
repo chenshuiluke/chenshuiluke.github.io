@@ -1,10 +1,11 @@
 import { posts } from "@/content";
 import { PostCard } from "@/components/Blog/PostCard";
 import styles from "./blog.module.css";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Blog — Luke Chen Shui",
+  title: "Blog",
   description: "Field notes on hardware, tools, and shipping software.",
 };
 
@@ -30,12 +31,12 @@ export default function BlogIndex() {
           <ul className={styles.tagBar}>
             {allTags.map((t) => (
               <li key={t}>
-                <a
+                <Link
                   href={`/blog/tags/${encodeURIComponent(t)}`}
                   className={styles.tagLink}
                 >
                   {t}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

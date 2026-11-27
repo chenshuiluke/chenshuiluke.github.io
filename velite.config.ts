@@ -80,7 +80,7 @@ export default defineConfig({
   },
   complete: ({ posts }) => {
     // Generate RSS feed at build into public/rss.xml
-    const siteUrl = process.env.SITE_URL || "https://chenshuiluke.github.io";
+    const siteUrl = process.env.SITE_URL || "https://lukecs.com";
     const feed = new Feed({
       title: "Luke Chen Shui — Blog",
       description: "Posts by Luke Chen Shui",

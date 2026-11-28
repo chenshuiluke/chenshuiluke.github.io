@@ -1,25 +1,38 @@
+/* The element that wraps every page. */
 .scene {
   position: relative;
   width: 100%;
   min-height: 100vh;
+  /* Anything that moves past the edge of the page is cut off instead of making the page scroll. */
   overflow: clip;
-  /* The night sky's base colour; Sky.tsx paints clouds and stars over it. */
+  /* The night sky's base colour. Sky.tsx paints the clouds and stars over it. */
   background: linear-gradient(to bottom, #080f19, #130e20);
 }
 
+/* Planets never get in the way of clicking what is behind them. */
 .scene [data-planet] {
   pointer-events: none;
 }
 
+/* The words that SpaceSimulation leans toward the black hole (see
+   bend-text.ts). A piece of text can only be moved and scaled if it is laid
+   out as a block of its own, which is what inline-block does. */
 .scene [data-hole-text] {
   display: inline-block;
   transform-origin: center;
 }
 
+/* Visitors who asked for less motion: the words never move. */
 @media (prefers-reduced-motion: reduce) {
-  .scene [data-hole-text] { transform: none !important; }
+  .scene [data-hole-text] {
+    transform: none !important;
+  }
 }
 
+/* While the visitor's mouse is steering the black hole, hide the mouse
+   pointer: the hole is the pointer. SpaceSimulation sets
+   data-black-hole-active on this element (see move-black-hole.ts). Only on
+   devices that have a real mouse. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .scene[data-black-hole-active="true"],
   .scene[data-black-hole-active="true"] * {

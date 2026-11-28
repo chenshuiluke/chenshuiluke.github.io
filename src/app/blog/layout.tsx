@@ -19,6 +19,8 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+// Wraps every blog page: the reading fonts, and the same page frame (sky,
+// space animation, top strip, ground) as the rest of the site.
 export default function BlogLayout({
   children,
 }: {

@@ -1,3 +1,4 @@
+/* The top section of the home page: at least as tall as the screen. */
 .hero {
   position: relative;
   width: 100%;
@@ -6,7 +7,10 @@
   overflow: visible;
 }
 
-/* The picture is centred and scaled to fit. Sky.tsx places its stars the same way. */
+/* The constellation lines fill the section: centred, and as large as will
+   fit. Sky.tsx draws a star on every corner of these lines, and works out
+   the same placement with its own sums (see drawConstellationStars). If the
+   placement here changes, change it there too. */
 .constellations {
   position: absolute;
   inset: 0;
@@ -52,6 +56,9 @@
   }
 }
 
+/* Phones: the lines are drawn 1.8 times the screen's width, with the extra
+   hanging off both sides equally, so the shapes are not tiny. Sky.tsx uses
+   the same two numbers (PHONE_WIDTH and CONSTELLATION_WIDTH_ON_PHONES). */
 @media (max-width: 540px) {
   .constellations {
     width: 180%;

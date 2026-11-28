@@ -4,8 +4,11 @@ import { useEffect, useRef } from "react";
 import { bendStar, holeOnScreen } from "@/lib/black-hole";
 import { CONSTELLATION_PICTURE, constellationStars } from "@/lib/constellations";
 import { createNebula, drawNebula, type Nebula } from "@/lib/nebula";
-import { randomNumbers } from "@/lib/pixel-art";
 import { PHONE_WIDTH } from "@/lib/screen";
+import {
+  BRIGHT_STARS, CONSTELLATION_WIDTH_ON_PHONES, DOTS, OFF_SCREEN_MARGIN, SCROLLING_LAYERS, SPARKLES, STAR_FIELD_HEIGHT,
+  type Twinkle,
+} from "./stars";
 import styles from "./Sky.module.css";
 
 /*
@@ -24,101 +27,15 @@ import styles from "./Sky.module.css";
  * Where the stars are comes from "random" numbers that are the same on every
  * visit (randomNumbers in src/lib/pixel-art.ts), so the sky never changes.
  *
+ * The lists of stars are in stars.ts, beside this file.
+ *
  * In this file, top to bottom:
- *   1. The lists of stars
- *   2. The drawing functions, one for each kind of star
- *   3. drawSky, which calls them all
- *   4. The Sky component, which keeps the picture up to date
+ *   1. The drawing functions, one for each kind of star
+ *   2. drawSky, which calls them all
+ *   3. The Sky component, which keeps the picture up to date
  */
 
-// ---- 1. The stars ----
-
-// Scrolling stars are spread over a strip this many pixels tall.
-const STAR_FIELD_HEIGHT = 12000;
-// A star is drawn if it is on screen or within this many pixels of it.
-const OFF_SCREEN_MARGIN = 80;
-
-// A star that fades in and out.
-type Twinkle = {
-  twinkleSeconds: number; // How long it takes to go from dim to bright.
-  delay: number; // How long after the page loads it starts, in seconds, so they are not all in step.
-};
-
-type ScrollingStar = Twinkle & {
-  across: number; // How far across the screen: 0 is the left edge, 1 the right.
-  down: number; // How far down the star field, in pixels.
-  size: number; // pixels
-};
-
-// The three layers of scrolling stars, far to near. `holdsBack` is the share
-// of the page's scrolling a layer does not follow: far-away things seem to
-// move less, so the highest number looks furthest away.
-const SCROLLING_LAYERS = [
-  { count: 80, holdsBack: 0.5, smallest: 1, largest: 2, brightness: 0.55, seed: 1 },
-  { count: 50, holdsBack: 0.35, smallest: 1.5, largest: 3, brightness: 0.75, seed: 2 },
-  { count: 25, holdsBack: 0.2, smallest: 2, largest: 4, brightness: 0.95, seed: 3 },
-].map((layer) => {
-  const random = randomNumbers(layer.seed);
-  const stars: ScrollingStar[] = [];
-  for (let i = 0; i < layer.count; i++) {
-    // The order of these lines matters: each one takes the next random number.
-    const across = random();
-    const down = random() * STAR_FIELD_HEIGHT;
-    const size = layer.smallest + random() * (layer.largest - layer.smallest);
-    const twinkleSeconds = 2 + random() * 3;
-    const delay = random() * 4;
-    stars.push({ across, down, size, twinkleSeconds, delay });
-  }
-  return { ...layer, stars };
-});
-
-// A star fixed to the page: it scrolls exactly with the page's content.
-type PinnedStar = Twinkle & {
-  across: number; // How far across the page: 0 is the left edge, 1 the right.
-  down: number; // How far down the page: 0 is the top, 1 the bottom.
-};
-
-// Small square dots.
-const DOTS: (PinnedStar & { size: number })[] = [];
-const dotRandom = randomNumbers(13);
-for (let i = 0; i < 140; i++) {
-  const across = (dotRandom() * 99 + 0.5) / 100;
-  const down = (dotRandom() * 99 + 0.5) / 100;
-  const size = 2 + Math.floor(dotRandom() * 2) * 2; // 2 or 4 pixels
-  const twinkleSeconds = 2.5 + dotRandom() * 4.5;
-  const delay = dotRandom() * 4;
-  DOTS.push({ across, down, size, twinkleSeconds, delay });
-}
-
-// Plus-shaped sparkles. Nearly half are big.
-const SPARKLES: (PinnedStar & { isBig: boolean })[] = [];
-const sparkleRandom = randomNumbers(7);
-for (let i = 0; i < 40; i++) {
-  const across = (sparkleRandom() * 96 + 2) / 100;
-  const down = (sparkleRandom() * 98 + 1) / 100;
-  const twinkleSeconds = 2.4 + sparkleRandom() * 3;
-  const delay = sparkleRandom() * 4;
-  const isBig = sparkleRandom() < 0.45;
-  // One number is thrown away. An older version of the sparkles used it, and
-  // skipping it here keeps every later sparkle where it has always been.
-  sparkleRandom();
-  SPARKLES.push({ across, down, twinkleSeconds, delay, isBig });
-}
-
-// Five large coloured stars, placed by hand.
-const BRIGHT_STARS: (PinnedStar & { color: string })[] = [
-  { across: 0.18, down: 0.24, color: "#ffd6a0", twinkleSeconds: 3.4, delay: 0 },
-  { across: 0.78, down: 0.42, color: "#aaddff", twinkleSeconds: 4.2, delay: 1 },
-  { across: 0.32, down: 0.72, color: "#ffffff", twinkleSeconds: 5, delay: 2 },
-  { across: 0.62, down: 0.18, color: "#ff9aa9", twinkleSeconds: 3.8, delay: 0.6 },
-  { across: 0.06, down: 0.58, color: "#c0e0ff", twinkleSeconds: 4.6, delay: 1.4 },
-];
-
-// On phones the constellations are drawn 1.8 times wider than the screen, so
-// they are not tiny. HeroSky.module.css does the same to the lines (180%).
-const CONSTELLATION_WIDTH_ON_PHONES = 1.8;
-
-// ---- 2. Drawing ----
+// ---- 1. Drawing ----
 
 // Everything the drawing functions need to know.
 type SkyState = {
@@ -295,7 +212,7 @@ function drawConstellationStars(sky: SkyState, now: number) {
   }
 }
 
-// ---- 3. Drawing the whole sky ----
+// ---- 2. Drawing the whole sky ----
 
 // Draws the sky as it is at the time `milliseconds` (the browser's clock).
 function drawSky(sky: SkyState, milliseconds: number, still: boolean) {
@@ -316,7 +233,7 @@ function drawSky(sky: SkyState, milliseconds: number, still: boolean) {
   sky.context.globalAlpha = 1;
 }
 
-// ---- 4. The component ----
+// ---- 3. The component ----
 
 // The sky changes slowly, so it is redrawn about 30 times a second at most...
 const MILLISECONDS_BETWEEN_DRAWS = 31;

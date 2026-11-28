@@ -1,3 +1,9 @@
+# Builds the site and puts it on the web. GitHub runs this by itself every
+# time something is pushed to the master branch. It can also be run by hand:
+# on github.com open the Actions tab, choose this workflow, and press "Run workflow".
+#
+# If a run fails, open it in the Actions tab and read the step with the red
+# cross. Nothing on the live site changes until every step has passed.
 name: Deploy to GitHub Pages
 
 on:
@@ -5,11 +11,13 @@ on:
     branches: [master]
   workflow_dispatch:
 
+# What this workflow is allowed to do: read the code, and publish to GitHub Pages.
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# If two pushes arrive close together, finish the first deploy before starting the second.
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -18,6 +26,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Get a copy of the code.
       - uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -29,14 +38,17 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      # Install exactly the package versions listed in package-lock.json.
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build
-
+      # The linter is quick, so it runs first: a style mistake fails in seconds instead of after a full build.
       - name: Lint
         run: npm run lint
+
+      # Checks the posts, then builds every page into the out/ folder. This also checks the TypeScript types.
+      - name: Build
+        run: npm run build
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -59,6 +59,11 @@
   margin: -2px -23px;
 }
 
+/* His eyes, drawn over the picture. They are hidden until the simulation is
+   running, because the picture already has eyes of its own painted in.
+
+   SpaceSimulation sets data-hole-mood on the avatar while it runs (see
+   avatar-camera.ts): "watching" normally, "worried" when the black hole is close. */
 .reaction {
   position: absolute;
   inset: 0;
@@ -66,14 +71,27 @@
   height: 100%;
   pointer-events: none;
   opacity: 0;
+  /* When his head is tipped, the eyes are turned to match, about the same point on his neck. */
+  transform-origin: 54.2% 55.2%;
 }
-.wrap[data-hole-mood] .reaction { opacity: 1; }
-/* The eyes tip with the head, about the neck. */
-.reaction { transform-origin: 54.2% 55.2%; }
-.iris { transform-box: fill-box; transform-origin: center; }
-.worry { opacity: 0; }
-.wrap[data-hole-mood="worried"] .worry { opacity: 1; }
-.wrap[data-hole-mood="worried"] .iris { transform: scale(.78); }
+.wrap[data-hole-mood] .reaction {
+  opacity: 1;
+}
+/* The pupils shrink from their own middle, not from the corner of the drawing. */
+.iris {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* The worried mouth and bead of sweat. */
+.worry {
+  opacity: 0;
+}
+.wrap[data-hole-mood="worried"] .worry {
+  opacity: 1;
+}
+.wrap[data-hole-mood="worried"] .iris {
+  transform: scale(0.78);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .reaction, .flash { display: none; }

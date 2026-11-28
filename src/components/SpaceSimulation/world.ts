@@ -143,6 +143,8 @@ export type World = {
 
 // Makes a new world with everything at its starting value.
 // Returns null in the very rare case that the browser cannot draw on a canvas.
+// (This function is long, but it is only a list: one starting value for each field above.)
+// eslint-disable-next-line max-lines-per-function
 export function createWorld(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanvas: HTMLCanvasElement): World | null {
   const context = canvas.getContext("2d");
   const holeContext = holeCanvas.getContext("2d");

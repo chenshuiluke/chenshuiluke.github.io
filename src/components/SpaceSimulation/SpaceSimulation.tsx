@@ -44,6 +44,9 @@ const MAX_DEBRIS = 160;
 const DEBRIS_INTERVAL = 0.035; // Seconds between sparks from a body being stretched.
 const MAX_MISSILES = 8;
 const MISSILE_INTERVAL = 4; // Shared by every UFO, so more UFOs don't mean volleys.
+// Photographing something steeply above or below him, the avatar leans his whole body too.
+const LEAN_FROM = 25; // Degrees above or below eye level at which he starts to lean.
+const STEEPEST_LEAN = 45; // How far he leans, in degrees, for something straight above or below.
 const DEBRIS_COLORS: Record<string, string> = { gold: "#ffca62", jade: "#a8ef87", volcanic: "#ff784b", moon: "#c6b4ef" };
 
 type Planet = {
@@ -169,9 +172,11 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   // Pose the avatar. `aim` names one of the drawings of him with the camera
   // aimed up or down ("up-2" is the steepest), or null for the usual drawing.
   // In those drawings his head tips too, so the eyes drawn over it tip with it.
-  const poseAvatar = (aim: string | null, headTilt: number, faceRight: boolean) => {
+  // `lean` turns the whole of him, in degrees: positive leans back, to look up.
+  const poseAvatar = (aim: string | null, headTilt: number, faceRight: boolean, lean = 0) => {
     facingRight = faceRight;
-    if (avatarPose) avatarPose.style.transform = faceRight ? "scaleX(-1)" : "";
+    // The mirroring is applied after the lean, so leaning back is always away from what he faces.
+    if (avatarPose) avatarPose.style.transform = `${faceRight ? "scaleX(-1)" : ""} ${lean ? `rotate(${lean}deg)` : ""}`.trim();
     if (avatarBase) avatarBase.style.opacity = aim ? "0" : "";
     for (const picture of avatarAimed) picture.style.opacity = picture.dataset.aimFrame === aim ? "1" : "";
     if (avatarEyes) avatarEyes.style.transform = headTilt ? `rotate(${headTilt}deg)` : "";
@@ -180,12 +185,17 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   // The avatar photographs something at (x, y) on the page: he turns to face
   // it, aims the camera up or down at it, and a moment later the flash fires.
   const takePhoto = (x: number, y: number) => {
-    // How far above (+) or below (-) eye level the subject is, in degrees.
+    // How far above (+) or below (-) eye level the subject is, in degrees: 90 is straight overhead.
     const up = Math.atan2(faceY - y, Math.abs(x - faceX)) * 180 / Math.PI;
-    // The camera turns 10 or 20 degrees in the drawings, and the head 0.3 of that.
-    if (up > 15) poseAvatar("up-2", 6, x > faceX);
+    // The drawings only turn the camera 10 or 20 degrees. For anything steeper
+    // he leans back (or bends forward) as well, more the nearer it is to
+    // straight above or below him.
+    const steepness = Math.max(0, (Math.abs(up) - LEAN_FROM) / (90 - LEAN_FROM));
+    const lean = Math.sign(up) * steepness * STEEPEST_LEAN;
+    // In the drawings the head tips 0.3 of what the camera turns.
+    if (up > 15) poseAvatar("up-2", 6, x > faceX, lean);
     else if (up > 5) poseAvatar("up-1", 3, x > faceX);
-    else if (up < -15) poseAvatar("down-2", -6, x > faceX);
+    else if (up < -15) poseAvatar("down-2", -6, x > faceX, lean);
     else if (up < -5) poseAvatar("down-1", -3, x > faceX);
     else poseAvatar(null, 0, x > faceX);
     flashAt = elapsed + 0.3;

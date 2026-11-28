@@ -1,18 +1,20 @@
-import { JetBrains_Mono, Source_Serif_4 } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteChrome } from "@/components/SiteChrome/SiteChrome";
 
-// Reading fonts, loaded only on blog pages: a serif for articles and a monospace for code.
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
+// Reading fonts, loaded only on blog pages: a serif for articles (Source Serif 4)
+// and a monospace for code (JetBrains Mono). Each file holds a range of weights.
+const sourceSerif = localFont({
+  src: [
+    { path: "../../fonts/source-serif-4.woff2", weight: "300 700", style: "normal" },
+    { path: "../../fonts/source-serif-4-italic.woff2", weight: "300 700", style: "italic" },
+  ],
   variable: "--font-serif",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "../../fonts/jetbrains-mono.woff2",
+  weight: "400 500",
   variable: "--font-mono",
   display: "swap",
 });
@@ -23,7 +25,7 @@ export default function BlogLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`${serif.variable} ${mono.variable}`}>
+    <div className={`${sourceSerif.variable} ${jetbrainsMono.variable}`}>
       <SiteChrome>{children}</SiteChrome>
     </div>
   );

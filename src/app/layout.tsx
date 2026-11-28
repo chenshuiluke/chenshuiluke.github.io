@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Jersey_25, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Only the fonts every page uses. The blog's reading fonts load in its own layout.
-// The pixel font comes in one weight, so pixel text is never bold.
-const pixel = Jersey_25({
-  subsets: ["latin"],
+// The font files live in src/fonts, so the build never has to download them.
+// The pixel font (Jersey 25) comes in one weight, so pixel text is never bold.
+const pixel = localFont({
+  src: "../fonts/jersey-25.woff2",
   weight: "400",
   variable: "--font-pixel",
   display: "swap",
 });
 
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800", "900"],
+// One file holding every weight from 400 to 900.
+const nunito = localFont({
+  src: "../fonts/nunito.woff2",
+  weight: "400 900",
   variable: "--font-nunito",
   display: "swap",
 });

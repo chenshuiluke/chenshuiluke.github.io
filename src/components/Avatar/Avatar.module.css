@@ -6,9 +6,11 @@
   animation: avatarFloat 8s ease-in-out infinite alternate;
 }
 
-/* Mirrors in a few quick steps, like a sprite changing frames. */
+/* Mirrors and leans in a few quick steps, like a sprite changing frames.
+   He leans from the waist, which is at the bottom of the drawing. */
 .pose {
   position: relative;
+  transform-origin: 50% 88%;
   transition: transform 0.3s steps(5);
 }
 /* The aimed pictures lie exactly over the usual one, hidden until needed. */

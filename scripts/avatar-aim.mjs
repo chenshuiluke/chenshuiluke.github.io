@@ -1,13 +1,13 @@
 // Makes the pictures of the avatar aiming his camera up or down, from the one
 // original drawing in assets/avatar. Run through `npm run assets`.
 //
-// The drawing is cut into three pieces, each moved differently, then put back together:
+// The drawing is cut into pieces like a paper puppet, and each piece is moved its own way:
 //
 //   camera and hands   turned as one rigid piece about the lens
 //   head               tipped a little the same way, about the neck
-//   body               stays upright, but the forearms are bent so the wrists
-//                      still meet the hands (a "twirl": full turn at the lens,
-//                      fading to none by the elbows)
+//   each forearm       follows its hand: it bends at the wrist, and reaches from
+//                      wherever the hand now is back to the elbow
+//   body               does not move
 //
 // Where a piece moves away, the gap is filled with the nearby colours of the
 // body so that no hole shows.
@@ -18,17 +18,34 @@ const SIZE = 1254;
 const LENS = { x: 455, y: 785 }; // The camera turns about this point.
 const NECK = { x: 680, y: 692 }; // The head tips about this point.
 const HEAD_SHARE = 0.3; // The head tips this fraction of the camera's angle.
-const TWIRL_FULL = 240; // Within this distance of the lens the arms turn fully...
-const TWIRL_NONE = 450; // ...and beyond this, not at all.
 
 // The edge the camera and the head share: just above the camera and left hand, just below the chin.
-const UNDER_CHIN = "250,600 300,618 400,612 455,608 540,608 562,614 600,640 640,656 682,690 700,702";
-// Camera and both hands. The bottom edge crosses both wrists; the left edge is in empty space.
-const CAMERA = `${UNDER_CHIN} 705,740 668,770 660,880 668,960 240,960`;
+const UNDER_CHIN = "250,598 440,600 480,596 540,608 562,614 600,640 640,656 682,690 700,702";
+// The camera, and the hands down to a line across both of them. The right edge
+// runs down the dark outline between the camera and the neck.
+const HANDS_END = 850;
+const CAMERA = `${UNDER_CHIN} 662,725 661,815 640,835 640,${HANDS_END} 240,${HANDS_END}`;
 // Head and hair. After the chin the edge follows the jaw up to the ear, then goes round outside the hair.
 const HEAD = `${UNDER_CHIN} 760,694 830,640 900,640 960,720 1060,700 1100,100 200,100 200,600`;
-// The part of the body allowed to bend: the forearms and the shirt between them, but not the neck or backpack.
-const ARMS = "60,860 700,860 760,930 900,1080 960,1254 60,1254";
+
+// The two arms, named by the side of the picture they are on. `wrist` and
+// `elbow` are points on the middle of the arm; the elbows stay where they are.
+// `skin` lists a few points on the arm's skin; the whole arm is found by
+// spreading out from them (see findArm).
+const ARMS = [
+  { side: "left", wrist: { x: 345, y: 895 }, elbow: { x: 275, y: 1110 }, skin: [[340, 870], [280, 1000], [385, 1060]] },
+  { side: "right", wrist: { x: 615, y: 940 }, elbow: { x: 800, y: 1160 }, skin: [[540, 900], [700, 1080], [870, 1110]] },
+];
+// The arm pieces start a little above the line where the camera piece ends, so the two overlap and no seam shows.
+const ARMS_START = HANDS_END - 12;
+const OUTLINE = 16; // The dark line drawn round every shape is at most this thick.
+const BLUR = 3; // Colours in the drawing run into each other over about this many pixels.
+const WRIST_BEND = 0.12; // The wrist's bend is spread over this share of the forearm, either side of the wrist.
+const ELBOW_BEND = [0.7, 1.05]; // The elbow's bend is spread between these places along the forearm (0 is the wrist, 1 the elbow).
+// Left of this line there is nothing behind the arm and hand but sky, so gaps there are left empty.
+const BODY_LEFT_EDGE = 370;
+// A point on the shirt, in its shadow colour. What an arm uncovers is painted this colour.
+const SHIRT_SHADE = { x: 600, y: 1060 };
 
 // The aimed pictures to make: file name and how far the camera turns, in degrees (positive aims up).
 export const AIM_FRAMES = [
@@ -121,36 +138,118 @@ function turnedFrom(x, y, centre, degrees) {
   return [centre.x + dx * Math.cos(angle) - dy * Math.sin(angle), centre.y + dx * Math.sin(angle) + dy * Math.cos(angle)];
 }
 
+// Widens a shape (1 where a pixel is in it, 0 where not) by `pixels`, one pixel
+// at a time, taking only the pixels that `allowed` accepts.
+function grow(shape, pixels, allowed) {
+  for (let pass = 0; pass < pixels; pass++) {
+    const added = [];
+    for (let i = SIZE; i < SIZE * SIZE - SIZE; i++) {
+      if (!shape[i] && (shape[i - 1] || shape[i + 1] || shape[i - SIZE] || shape[i + SIZE]) && allowed(i)) added.push(i);
+    }
+    for (const i of added) shape[i] = 1;
+  }
+}
+
+// Finds one arm: every skin-coloured pixel that can be reached from the given
+// points without crossing another colour, plus the dark outline around them.
+function findArm(source, skinPoints) {
+  const colour = (i) => [source[i * 4], source[i * 4 + 1], source[i * 4 + 2], source[i * 4 + 3]];
+  // Skin is the only bright, warm colour here: orange in shade, cream where the light catches it.
+  const isSkin = (i) => { const [red, green, blue, alpha] = colour(i); return alpha > 200 && red > 170 && red >= green && green >= blue; };
+  const isOutline = (i) => { const [red, green, blue, alpha] = colour(i); return alpha > 40 && red + green + blue < 150; };
+
+  const arm = new Uint8Array(SIZE * SIZE);
+  const toVisit = [];
+  for (const [x, y] of skinPoints) {
+    const i = y * SIZE + x;
+    if (!isSkin(i)) throw new Error(`avatar-aim: ${x},${y} is not on the arm's skin`);
+    arm[i] = 1;
+    toVisit.push(i);
+  }
+  while (toVisit.length) {
+    const i = toVisit.pop();
+    for (const neighbour of [i - 1, i + 1, i - SIZE, i + SIZE]) {
+      if (arm[neighbour] || neighbour < ARMS_START * SIZE || neighbour >= SIZE * SIZE || !isSkin(neighbour)) continue;
+      arm[neighbour] = 1;
+      toVisit.push(neighbour);
+    }
+  }
+  // Step over the blurred rim of the skin first, or it would keep the outline from being reached.
+  grow(arm, BLUR, (i) => source[i * 4 + 3] > 40);
+  grow(arm, OUTLINE, isOutline);
+  return arm;
+}
+
+// 0 below 0, 1 above 1, and a smooth S-shaped rise in between.
+function smooth(t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+// How to draw an arm when the camera has turned `degrees`: returns the function
+// drawMoved needs, giving where in the original each pixel of the arm comes from.
+function armFrom(arm, degrees) {
+  // The hand carries the wrist round with the camera.
+  const [wristX, wristY] = turnedFrom(arm.wrist.x, arm.wrist.y, LENS, -degrees);
+  // The forearm as an arrow from wrist to elbow: as it is now, and as it was in the original.
+  const nowX = arm.elbow.x - wristX, nowY = arm.elbow.y - wristY, nowLength = Math.hypot(nowX, nowY);
+  const wasX = arm.elbow.x - arm.wrist.x, wasY = arm.elbow.y - arm.wrist.y, wasLength = Math.hypot(wasX, wasY);
+
+  return (x, y) => {
+    // The pixel's place on the forearm as it is now: `along` is 0 at the wrist
+    // and 1 at the elbow; `across` is how many pixels to the side of the middle.
+    const along = ((x - wristX) * nowX + (y - wristY) * nowY) / (nowLength * nowLength);
+    const across = ((y - wristY) * nowX - (x - wristX) * nowY) / nowLength;
+    // The same place on the forearm in the original.
+    let fromX = arm.wrist.x + along * wasX - across * wasY / wasLength;
+    let fromY = arm.wrist.y + along * wasY + across * wasX / wasLength;
+    // Above the wrist the pixel belongs to the hand, which turns with the camera. Around the wrist it is a blend of the two.
+    const [handX, handY] = turnedFrom(x, y, LENS, degrees);
+    const forearmShare = smooth((along + WRIST_BEND) / (2 * WRIST_BEND));
+    fromX = handX + (fromX - handX) * forearmShare;
+    fromY = handY + (fromY - handY) * forearmShare;
+    // Past the elbow nothing moves.
+    const stillShare = smooth((along - ELBOW_BEND[0]) / (ELBOW_BEND[1] - ELBOW_BEND[0]));
+    return [fromX + (x - fromX) * stillShare, fromY + (y - fromY) * stillShare];
+  };
+}
+
 export async function makeAimFrames(sharp, sourceFile, write) {
   const { data: source } = await sharp(sourceFile).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const cameraMask = await mask(sharp, CAMERA, 2);
-  const headMask = await mask(sharp, HEAD, 3);
-  const armsMask = await mask(sharp, ARMS, 40);
+  const camera = cutOut(source, await mask(sharp, CAMERA, 2));
+  const head = cutOut(source, await mask(sharp, HEAD, 3));
+  const arms = ARMS.map((arm) => {
+    const shape = findArm(source, arm.skin);
+    return { ...arm, shape, piece: cutOut(source, shape) };
+  });
 
-  const camera = cutOut(source, cameraMask);
-  const head = cutOut(source, headMask);
-  // The body is what remains, with the two holes filled in. The holes are cut
-  // a few pixels wider than the pieces, so that no rim of camera or hair is
-  // left behind to be smeared into the filling.
+  // The body is what remains, with the holes filled in. The holes are cut a few
+  // pixels wider than the pieces, so that no rim of camera, hair or arm is left
+  // behind to be smeared into the filling.
   const widerCamera = await mask(sharp, CAMERA, 6);
   const widerHead = await mask(sharp, HEAD, 6);
+  const widerArms = new Uint8Array(SIZE * SIZE);
+  for (const arm of arms) for (let i = 0; i < SIZE * SIZE; i++) widerArms[i] |= arm.shape[i];
+  grow(widerArms, 6, () => true);
+
+  // Behind an arm is the shirt, painted flat. Behind the camera and head the
+  // filling is spread in from the edges, so that the neck carries on as skin.
+  const shirt = (SHIRT_SHADE.y * SIZE + SHIRT_SHADE.x) * 4;
   const body = Uint8ClampedArray.from(source);
   const isHole = new Uint8Array(SIZE * SIZE);
   for (let i = 0; i < SIZE * SIZE; i++) {
-    if ((widerCamera[i] > 0.01 || widerHead[i] > 0.01) && source[i * 4 + 3] > 0) { isHole[i] = 1; body[i * 4 + 3] = 0; }
+    if (source[i * 4 + 3] === 0 || !(widerCamera[i] > 0.01 || widerHead[i] > 0.01 || widerArms[i])) continue;
+    body[i * 4 + 3] = 0;
+    if (i % SIZE < BODY_LEFT_EDGE) continue;
+    if (widerArms[i]) body.set(source.subarray(shirt, shirt + 4), i * 4);
+    else isHole[i] = 1;
   }
   fillHoles(body, isHole, 140);
 
   for (const { name, degrees } of AIM_FRAMES) {
-    const canvas = new Uint8ClampedArray(SIZE * SIZE * 4);
-    // Body: each point turns by an amount that fades with distance from the lens.
-    drawMoved(canvas, body, (x, y) => {
-      const distance = Math.hypot(x - LENS.x, y - LENS.y);
-      const t = Math.max(0, Math.min(1, (distance - TWIRL_FULL) / (TWIRL_NONE - TWIRL_FULL)));
-      const share = (1 - t * t * (3 - 2 * t)) * armsMask[y * SIZE + x];
-      return share > 0 ? turnedFrom(x, y, LENS, degrees * share) : [x, y];
-    });
+    const canvas = Uint8ClampedArray.from(body);
     drawMoved(canvas, head, (x, y) => turnedFrom(x, y, NECK, degrees * HEAD_SHARE));
+    for (const arm of arms) drawMoved(canvas, arm.piece, armFrom(arm, degrees));
     drawMoved(canvas, camera, (x, y) => turnedFrom(x, y, LENS, degrees));
     await write(name, sharp(Buffer.from(canvas.buffer), { raw: { width: SIZE, height: SIZE, channels: 4 } }));
   }

@@ -1,20 +1,19 @@
-import { posts } from "@/content";
-import { PostCard } from "@/components/Blog/PostCard";
-import styles from "./blog.module.css";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { listedPosts, listedTags } from "@/content";
+import { PostCardGrid } from "@/components/Blog/PostCardGrid";
+import styles from "./blog.module.css";
+
+// The blog's front page, at /blog: a heading, a button for each tag, and a
+// card for every post, newest first.
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Field notes on hardware, tools, and shipping software.",
+  description: "Field notes on fragrance, code, games, anime and photography.",
 };
 
 export default function BlogIndex() {
-  const sorted = [...posts]
-    .filter((p) => !p.draft)
-    .sort((a, b) => +new Date(b.date) - +new Date(a.date));
-
-  const allTags = Array.from(new Set(sorted.flatMap((p) => p.tags))).sort();
+  const postCount = listedPosts.length === 1 ? "1 post" : `${listedPosts.length} posts`;
 
   return (
     <main className={styles.page}>
@@ -27,15 +26,12 @@ export default function BlogIndex() {
           Fragrance, code, games, anime, and photography — plus the small
           rituals that tie it all together.
         </p>
-        {allTags.length > 0 && (
+        {listedTags.length > 0 && (
           <ul className={styles.tagBar}>
-            {allTags.map((t) => (
-              <li key={t}>
-                <Link
-                  href={`/blog/tags/${encodeURIComponent(t)}`}
-                  className="pixel-button"
-                >
-                  {t}
+            {listedTags.map((tag) => (
+              <li key={tag}>
+                <Link href={`/blog/tags/${encodeURIComponent(tag)}`} className="pixel-button">
+                  {tag}
                 </Link>
               </li>
             ))}
@@ -45,18 +41,10 @@ export default function BlogIndex() {
 
       <div className={styles.indexHead}>
         <h2 className={styles.indexHeadTitle}>All essays</h2>
-        <span className={styles.indexHeadCount}>
-          {sorted.length} post{sorted.length === 1 ? "" : "s"}
-        </span>
+        <span className={styles.postCount}>{postCount}</span>
       </div>
 
-      <ul className={styles.grid}>
-        {sorted.map((post) => (
-          <li key={post.slug}>
-            <PostCard post={post} />
-          </li>
-        ))}
-      </ul>
+      <PostCardGrid posts={listedPosts} />
     </main>
   );
 }

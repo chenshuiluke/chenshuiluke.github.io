@@ -1,3 +1,43 @@
+/*
+ * Styles shared by every page.
+ *
+ * In this file:
+ *   1. The site's colours, as named variables
+ *   2. Page basics
+ *   3. Three ready-made looks that pages reuse:
+ *        .title-screen           big banded headings
+ *        .pixel-panel            a raised box
+ *        .pixel-button           a square grey-blue button
+ *        .pixel-button-primary   the orange button
+ *
+ * Each component's own styles are in a .module.css file beside it.
+ *
+ * ---- What is in front of what ----
+ *
+ * `z-index` decides which things are drawn in front of others: a higher
+ * number is in front. These are all the numbers the site uses, back to front:
+ *
+ *     0   the sky: nebula clouds and stars              Sky.module.css
+ *     2   constellation lines and names                 HeroSky.module.css
+ *     3   comets, UFOs, sparks; the volcanic planet     SpaceSimulation.module.css, page.module.css
+ *     5   the small far moon; the ground                page.module.css, Moonscape.module.css
+ *    11   the four near planets                         page.module.css
+ *    12   the black hole while it wanders by itself     SpaceSimulation.module.css
+ *    18   the page's words, boxes and buttons           Intro, RecentPostsCarousel, blog, not-found
+ *    50   the strip at the top                          Nav.module.css
+ *    60   the black hole while the mouse steers it      SpaceSimulation.module.css
+ *   100   the reading-progress bar on blog posts        ReadingProgress.module.css
+ *
+ * So planets and comets pass behind the words, and the black hole passes
+ * behind them too until the visitor takes hold of it with the mouse.
+ *
+ * ---- Screen widths ----
+ *
+ * Layouts change at three widths: 540 pixels and narrower is a phone
+ * (SpaceSimulation and Sky use the same number), 700 a large phone or small
+ * tablet, and 900 a tablet.
+ */
+
 *,
 *::before,
 *::after {
@@ -7,87 +47,55 @@
 }
 
 :root {
-  --space: #0d1826;
-  --cream: #f0e6d5;
-  --ol: #0b1420;
-  --warm: #e07a50;
-  --star: #eee8dc;
+  /* The page */
+  --space: #0d1826; /* The dark blue behind everything. src/app/layout.tsx repeats it as the browser's theme colour. */
+  --cream: #f0e6d5; /* Main text on dark boxes. */
+  --warm: #e07a50; /* Orange, for small labels and links. */
+  --outline: #0b1420; /* Near-black, for outlines and for text on orange. */
+  --star: #eee8dc; /* The stars. Read by Sky.tsx, which draws them. */
+
+  /* Blog text */
+  --ink: #e9ecf2; /* Article text. */
+  --ink-soft: #c4cbd9; /* Summaries and other secondary text. */
+  --ink-mute: #8f98b3; /* Dates and counts. */
+  --gold: #e9c789;
+  --gold-bright: #f6dca6;
+
+  /* Boxes and buttons */
+  --panel-border: #526488;
+  --pixel-shadow: #080e20; /* The hard-edged shadow under boxes and buttons. */
+  --rule: #31425f; /* Thin dividing lines. */
+  --hover-cream: #ffe3af; /* What text turns when the mouse is over a link. */
 }
 
 html,
 body {
   background: var(--space);
   font-family: var(--font-nunito), "Nunito", sans-serif;
+  /* Stops phones enlarging text by themselves when turned sideways. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* Shared look for big pixel headings: a banded fill like an old game's title
-   screen. The stepped shadow is a filter because a normal text-shadow would
-   show through the see-through letters. */
-.title-screen {
-  font-family: var(--font-pixel), monospace;
-  font-weight: 400;
-  line-height: 1;
-  filter: drop-shadow(3px 3px 0 #4b416f) drop-shadow(3px 3px 0 #0a1126);
-}
-.title-screen,
-.title-screen [data-hole-text] {
-  background-image: linear-gradient(#fffbe9 0 30%, #ffe2ad 30% 52%, #f7b383 52% 74%, #e58274 74%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* A raised pixel-art box: the surface cards and articles sit on. */
-.pixel-panel {
-  border: 2px solid #526488;
-  background: #101a2df5;
-  box-shadow: 4px 4px #080e20, inset 0 3px #293c58;
-}
-
-/* A square pixel-art button, for links that should look pressable. */
-.pixel-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 2px solid #526488;
-  background: #1c2b46;
-  box-shadow: inset 0 2px #354868, 3px 3px #080e20;
-  color: var(--cream);
-  font-family: var(--font-pixel), monospace;
-  font-size: 1.15rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: transform 0.12s, background 0.12s, color 0.12s;
-}
-.pixel-button:hover {
-  background: #30405e;
-  color: #ffe3af;
-  transform: translate(-1px, -1px);
-}
-.pixel-button:active {
-  transform: translate(2px, 2px);
+  /* Nothing may make the page scroll sideways. */
+  overflow-x: clip;
 }
 
 html {
-  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
+/* The ring shown round whatever the keyboard has selected. */
 :focus-visible {
   outline: 2px solid #eeb78a;
   outline-offset: 5px;
 }
+/* Text the visitor has highlighted with the mouse. */
 ::selection {
-  background: #e07a50;
-  color: #0b1420;
+  background: var(--warm);
+  color: var(--outline);
 }
 
+/* Visitors who have asked their device for less motion get no CSS animation
+   at all. (The canvas animations check the same setting themselves.) */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -101,7 +109,116 @@ html {
   }
 }
 
-body {
-  overflow-x: clip;
+/* ---- .title-screen: big pixel headings ----
+   The letters are filled with four bands of colour, like an old game's title
+   screen. The stepped shadow is made with `filter`, because the usual
+   text-shadow would show through the see-through letters. */
+.title-screen {
+  font-family: var(--font-pixel), monospace;
+  font-weight: 400;
+  line-height: 1;
+  filter: drop-shadow(3px 3px 0 #4b416f) drop-shadow(3px 3px 0 #0a1126);
+}
+/* The fill is repeated on [data-hole-text] because SpaceSimulation moves
+   those pieces separately, and a moved piece needs its own copy of the fill. */
+.title-screen,
+.title-screen [data-hole-text] {
+  background-image: linear-gradient(#fffbe9 0 30%, #ffe2ad 30% 52%, #f7b383 52% 74%, #e58274 74%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
+/* ---- .pixel-panel: a raised box ----
+   The surface that cards and articles sit on. */
+.pixel-panel {
+  border: 2px solid var(--panel-border);
+  background: #101a2df5;
+  box-shadow: 4px 4px var(--pixel-shadow), inset 0 3px #293c58;
+}
+
+/* ---- .pixel-button: a square grey-blue button ----
+   For links that should look pressable. */
+.pixel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* 44 pixels is the smallest size a finger can tap reliably. */
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--panel-border);
+  background: #1c2b46;
+  box-shadow: inset 0 2px #354868, 3px 3px var(--pixel-shadow);
+  color: var(--cream);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.12s, background 0.12s, color 0.12s;
+}
+.pixel-button:hover {
+  background: #30405e;
+  color: var(--hover-cream);
+  transform: translate(-1px, -1px);
+}
+.pixel-button:active {
+  transform: translate(2px, 2px);
+}
+
+/* ---- .pixel-button-primary: the orange button ----
+   For the one thing a page most wants you to press. */
+.pixel-button-primary {
+  /* These two let the moving shine (::after, below) stay inside the button. */
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.85rem 1.6rem;
+  border: 2.5px solid var(--outline);
+  /* A light strip along the top edge and a dark one along the bottom make it look raised. */
+  background: linear-gradient(#ffd29c 0 4px, #efa279 4px 50%, #e88a68 50% calc(100% - 4px), #bc5d64 calc(100% - 4px));
+  box-shadow: 4px 4px 0 #0a122a, 0 0 0 2px #efb292;
+  color: var(--outline);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.pixel-button-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 5px 7px 0 var(--outline);
+}
+.pixel-button-primary:active {
+  transform: translateY(2px);
+}
+.pixel-button-primary:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 6px;
+}
+/* A slanted bar of light that sweeps across the button every few seconds. */
+.pixel-button-primary::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% -60%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent 0 20%, #fff4c82b 20% 65%, #fff9db55 65% 80%, transparent 80%);
+  transform: skewX(-25deg);
+  animation: buttonShine 7s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes buttonShine {
+  0%,
+  55% {
+    transform: translateX(0) skewX(-25deg);
+  }
+  85%,
+  100% {
+    transform: translateX(700%) skewX(-25deg);
+  }
+}

@@ -1,0 +1,62 @@
+.intro {
+  position: relative;
+  /* Above the comets and planets. The layers are listed in globals.css. */
+  z-index: 18;
+  max-width: 92vw;
+  margin: 0 auto;
+  /* Leaves room for the strip at the top of the page. */
+  padding-top: max(110px, 13vh);
+  text-align: center;
+}
+
+/* How the three pieces below arrive when the page loads: each fades in while
+   sliding up a little, one after the other. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The small orange line above the greeting. */
+.eyebrow {
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 0.5rem;
+  animation: fadeUp 0.7s 0.1s both;
+}
+
+/* The greeting. Its fill and shadow come from .title-screen in globals.css. */
+.headline {
+  font-size: clamp(3.4rem, 6.4vw, 6.4rem);
+  letter-spacing: 0.02em;
+  margin-bottom: 0.6rem;
+  animation: fadeUp 0.7s 0.2s both;
+}
+
+/* The row holding the Contact button, which is .pixel-button-primary from globals.css. */
+.buttonRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.2rem;
+  animation: fadeUp 0.7s 0.35s both;
+}
+
+/* Small phones. */
+@media (max-width: 480px) {
+  .headline {
+    font-size: clamp(2.6rem, 12vw, 3.4rem);
+  }
+  .eyebrow {
+    font-size: 0.95rem;
+    letter-spacing: 0.18em;
+  }
+}

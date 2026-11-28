@@ -1,0 +1,81 @@
+/*
+ * The home page's six planets: where each one starts and how big it is.
+ *
+ * Each planet sits in a box. The box is placed by its distance from the
+ * edges of the top section of the page (top, bottom, left, right), and the
+ * planet fills the box's width. To move a planet, change its box here.
+ *
+ * z-index is how near the planet is: a higher number is drawn in front of a
+ * lower one. The full list of layers is at the top of globals.css.
+ */
+
+.planetStart {
+  position: absolute;
+  /* Clicks pass straight through to whatever is behind the planet. */
+  pointer-events: none;
+}
+
+/* The two far-away ones: small or low, behind everything, no shadow. */
+.smallMoon {
+  top: 14%;
+  left: 38%;
+  width: 46px;
+  z-index: 5;
+  opacity: 0.7;
+}
+.volcanic {
+  bottom: 9%;
+  left: 7%;
+  width: 208px;
+  z-index: 3;
+}
+
+/* The four near ones cast a soft shadow. The shadow has to follow the planet
+   as gravity moves it, so it is handed down as a setting that
+   PixelPlanet.module.css applies to the planet itself, not to this box. */
+.gold,
+.jade,
+.moon,
+.ocean {
+  z-index: 11;
+  --planet-filter: drop-shadow(0 6px 12px #03091780) drop-shadow(0 0 12px #b0ceff16);
+}
+.gold {
+  top: 18%;
+  left: 2%;
+  width: 184px;
+}
+.jade {
+  top: 26%;
+  right: 1%;
+  width: 184px;
+}
+.moon {
+  top: 62%;
+  right: 20%;
+  width: 112px;
+}
+.ocean {
+  bottom: 7%;
+  right: 2%;
+  width: 208px;
+}
+
+/* Phones: everything smaller, so the planets do not crowd the words. */
+@media (max-width: 540px) {
+  .volcanic {
+    bottom: 8%;
+    left: 0;
+    width: 162px;
+  }
+  .gold,
+  .jade {
+    width: 112px;
+  }
+  .moon {
+    width: 82px;
+  }
+  .ocean {
+    width: 162px;
+  }
+}

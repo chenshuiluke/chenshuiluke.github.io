@@ -1,61 +1,45 @@
-import { posts } from "@/content";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PostCard } from "@/components/Blog/PostCard";
+import { listedPosts, listedTags } from "@/content";
+import { PostCardGrid } from "@/components/Blog/PostCardGrid";
 import styles from "../../blog.module.css";
 
-interface Params {
-  tag: string;
+// The page for one tag, at /blog/tags/<tag>: every post that carries the tag.
+//
+// The site is built ahead of time as plain files, so Next.js has to be told
+// which pages exist. `generateStaticParams` gives it the list: one per tag.
+
+type PageAddress = { tag: string };
+
+export function generateStaticParams(): PageAddress[] {
+  return listedTags.map((tag) => ({ tag }));
 }
 
-export function generateStaticParams(): Params[] {
-  const tags = new Set(posts.filter((p) => !p.draft).flatMap((p) => p.tags));
-  return Array.from(tags).map((tag) => ({ tag }));
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<Params>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<PageAddress> }): Promise<Metadata> {
   const { tag } = await params;
-  return {
-    title: `#${tag} — Blog`,
-  };
+  return { title: `#${tag} — Blog` };
 }
 
-export default async function TagPage({
-  params,
-}: {
-  params: Promise<Params>;
-}) {
+export default async function TagPage({ params }: { params: Promise<PageAddress> }) {
   const { tag } = await params;
-
-  const matched = posts
-    .filter((p) => !p.draft && p.tags.includes(tag))
-    .sort((a, b) => +new Date(b.date) - +new Date(a.date));
-
-  if (matched.length === 0) notFound();
+  const postsWithTag = listedPosts.filter((post) => post.tags.includes(tag));
+  if (postsWithTag.length === 0) {
+    notFound();
+  }
+  const postCount = postsWithTag.length === 1 ? "1 post" : `${postsWithTag.length} posts`;
 
   return (
     <main className={styles.page}>
       <Link href="/blog" className={`pixel-button ${styles.back}`}>
-        ← Back to blog
+        <span aria-hidden="true">←</span>
+        Back to blog
       </Link>
       <header className={styles.header}>
         <h1 className={`title-screen ${styles.title}`}>#{tag}</h1>
-        <p className={styles.subtitle}>
-          {matched.length} post{matched.length === 1 ? "" : "s"}
-        </p>
+        <p className={styles.postCount}>{postCount}</p>
       </header>
-      <ul className={styles.list}>
-        {matched.map((post) => (
-          <li key={post.slug}>
-            <PostCard post={post} />
-          </li>
-        ))}
-      </ul>
+      <PostCardGrid posts={postsWithTag} />
     </main>
   );
 }

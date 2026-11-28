@@ -103,7 +103,7 @@
 }
 
 .links a:hover {
-  color: #e9c789;
+  color: var(--gold);
 }
 
 @media (max-width: 700px) {

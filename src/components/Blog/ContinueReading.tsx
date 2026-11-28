@@ -1,25 +1,22 @@
 import Link from "next/link";
 import type { Post } from "@/content";
-import { PostCard } from "./PostCard";
+import { PostCardGrid } from "./PostCardGrid";
 import styles from "./ContinueReading.module.css";
 
+// Shown under a blog post: cards for a few other posts to read next.
 export function ContinueReading({ posts }: { posts: Post[] }) {
-  if (posts.length === 0) return null;
+  if (posts.length === 0) {
+    return null;
+  }
   return (
-    <section className={styles.more}>
-      <div className={styles.head}>
-        <div className={styles.h}>Continue reading</div>
-        <Link className={styles.a} href="/blog">
+    <section className={styles.section}>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>Continue reading</h2>
+        <Link className={styles.allLink} href="/blog">
           All essays →
         </Link>
       </div>
-      <ul className={styles.grid}>
-        {posts.map((post) => (
-          <li key={post.slug}>
-            <PostCard post={post} />
-          </li>
-        ))}
-      </ul>
+      <PostCardGrid posts={posts} />
     </section>
   );
 }

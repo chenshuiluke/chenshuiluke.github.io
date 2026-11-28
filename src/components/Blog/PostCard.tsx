@@ -14,7 +14,7 @@ export function PostCard({ post }: { post: Post }) {
         </div>
         <div className={styles.planet}><PostPlanet slug={post.slug} /></div>
       </div>
-      <h4 className={styles.title}>{post.title}</h4>
+      <h3 className={styles.title}>{post.title}</h3>
       <p className={styles.summary}>{post.summary}</p>
       <div className={styles.meta}>{formatDate(post.date)}</div>
     </Link>

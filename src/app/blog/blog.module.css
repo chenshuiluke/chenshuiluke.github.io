@@ -7,12 +7,7 @@
 
 .page,
 .postWrap {
-  --ink: #e9ecf2;
-  --ink-soft: #c4cbd9;
-  --ink-mute: #8f98b3;
-  --rule: #31425f;
-  --gold: #e9c789;
-  --gold-bright: #f6dca6;
+  /* The widest a line of article text may be: about 70 letters, which is comfortable to read. */
   --measure: 680px;
 
   position: relative;
@@ -117,8 +112,8 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 2px solid #526488;
-  box-shadow: 4px 4px #080e20;
+  border: 2px solid var(--panel-border);
+  box-shadow: 4px 4px var(--pixel-shadow);
   background: #0c1530;
 }
 .heroFig .frame img {
@@ -237,8 +232,8 @@
   max-width: 100%;
   height: auto;
   margin: 1.75em auto;
-  border: 2px solid #526488;
-  box-shadow: 4px 4px #080e20;
+  border: 2px solid var(--panel-border);
+  box-shadow: 4px 4px var(--pixel-shadow);
 }
 .prose code {
   padding: 0.15em 0.4em;
@@ -308,22 +303,13 @@
   letter-spacing: 0.06em;
   color: var(--ink);
 }
-.indexHeadCount,
-.subtitle {
+/* "3 posts", beside the list heading and under a tag page's title. */
+.postCount {
   font-family: var(--font-pixel), monospace;
   font-size: 1.15rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-mute);
-}
-.grid,
-.list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 /* Tag pages: title on the left, post count under it. */
 .header {
@@ -338,11 +324,6 @@
   .page,
   .postWrap {
     padding: 104px 24px 48px;
-  }
-  .grid,
-  .list {
-    grid-template-columns: 1fr;
-    gap: 22px;
   }
 }
 

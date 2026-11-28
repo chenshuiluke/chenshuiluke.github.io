@@ -1,8 +1,8 @@
-import { posts } from "@/content";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { listedPosts, postsWithPages } from "@/content";
 import { Mdx } from "@/components/Blog/Mdx";
 import { TagPill } from "@/components/Blog/TagPill";
 import { ReadingProgress } from "@/components/Blog/ReadingProgress";
@@ -10,36 +10,38 @@ import { AuthorCard } from "@/components/Blog/AuthorCard";
 import { ContinueReading } from "@/components/Blog/ContinueReading";
 import { PostPlanet } from "@/components/Blog/PostPlanet";
 import { formatDate } from "@/lib/format-date";
-import { GITHUB_URL, OG_IMAGE, SITE_NAME } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import styles from "../blog.module.css";
 
-const AUTHOR = {
-  name: SITE_NAME,
-  bio: "Full Stack Software Engineer in Jamaica. Writes about games, fragrances, tools, photography, anime and other random stuff.",
-  followHref: GITHUB_URL,
-};
+// The page for one blog post, at /blog/<slug>. The "slug" is the short name
+// in the post's address: for /blog/hello-world it is "hello-world".
+//
+// The site is built ahead of time as plain files, so Next.js has to be told
+// which pages exist. `generateStaticParams` gives it the list: one per post.
 
-interface Params {
-  slug: string;
+const POSTS_TO_SUGGEST = 3; // How many other posts "Continue reading" shows.
+
+type PageAddress = { slug: string };
+
+export function generateStaticParams(): PageAddress[] {
+  return postsWithPages.map((post) => ({ slug: post.slug }));
 }
 
-export function generateStaticParams(): Params[] {
-  return posts.map((p) => ({ slug: p.slug }));
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<Params>;
-}): Promise<Metadata> {
+// The title, description and preview picture that browsers, search engines
+// and shared links show for this post.
+export async function generateMetadata({ params }: { params: Promise<PageAddress> }): Promise<Metadata> {
   const { slug } = await params;
-  const post = posts.find((p) => p.slug === slug);
-  if (!post) return {};
+  const post = postsWithPages.find((candidate) => candidate.slug === slug);
+  if (!post) {
+    return {};
+  }
+  const previewPicture = post.cover ? post.cover.src : OG_IMAGE;
   return {
     title: post.title,
     description: post.summary,
     alternates: {
       canonical: post.permalink,
+      // /rss.xml is written by velite.config.ts each time the site is built.
       types: { "application/rss+xml": "/rss.xml" },
     },
     openGraph: {
@@ -52,28 +54,22 @@ export async function generateMetadata({
       modifiedTime: post.updated,
       authors: [SITE_NAME],
       tags: post.tags,
-      images: [post.cover ? post.cover.src : OG_IMAGE],
+      images: [previewPicture],
     },
   };
 }
 
-export default async function PostPage({
-  params,
-}: {
-  params: Promise<Params>;
-}) {
+export default async function PostPage({ params }: { params: Promise<PageAddress> }) {
   const { slug } = await params;
-  const post = posts.find((p) => p.slug === slug);
-  if (!post) notFound();
+  const post = postsWithPages.find((candidate) => candidate.slug === slug);
+  if (!post) {
+    notFound();
+  }
 
-  const others = posts
-    .filter((p) => p.slug !== post.slug && !p.draft)
-    .sort((a, b) => +new Date(b.date) - +new Date(a.date))
-    .slice(0, 3);
-
-  const kicker = post.tags[0]
-    ? `Field Notes · ${post.tags[0]}`
-    : "Field Notes";
+  const otherPosts = listedPosts.filter((other) => other.slug !== post.slug).slice(0, POSTS_TO_SUGGEST);
+  // The small line above the title: "Field Notes", plus the post's first tag if it has one.
+  const firstTag = post.tags[0];
+  const kicker = firstTag ? `Field Notes · ${firstTag}` : "Field Notes";
   const cover = post.cover;
 
   return (
@@ -89,10 +85,10 @@ export default async function PostPage({
           <div className={styles.emblem}><PostPlanet slug={post.slug} /></div>
           <div className={styles.kicker}>{kicker}</div>
           <h1 className={`title-screen ${styles.title}`}>{post.title}</h1>
-          {post.summary && <p className={styles.deck}>{post.summary}</p>}
+          <p className={styles.deck}>{post.summary}</p>
           <div className={styles.byline}>
             <span>
-              By <span className={styles.author}>{AUTHOR.name}</span>
+              By <span className={styles.author}>{SITE_NAME}</span>
             </span>
             <span className={styles.dot} />
             <time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -104,6 +100,7 @@ export default async function PostPage({
         {cover && (
           <figure className={styles.heroFig}>
             <div className={styles.frame}>
+              {/* The picture is decoration: the title above already says what the post is. */}
               <Image src={cover.src} width={cover.width} height={cover.height} alt="" />
             </div>
           </figure>
@@ -118,21 +115,16 @@ export default async function PostPage({
 
         {post.tags.length > 0 && (
           <ul className={styles.postTags}>
-            {post.tags.map((t) => (
-              <li key={t}>
-                <TagPill tag={t} />
+            {post.tags.map((tag) => (
+              <li key={tag}>
+                <TagPill tag={tag} />
               </li>
             ))}
           </ul>
         )}
 
-        <AuthorCard
-          name={AUTHOR.name}
-          bio={AUTHOR.bio}
-          followHref={AUTHOR.followHref}
-        />
-
-        <ContinueReading posts={others} />
+        <AuthorCard />
+        <ContinueReading posts={otherPosts} />
       </main>
     </>
   );

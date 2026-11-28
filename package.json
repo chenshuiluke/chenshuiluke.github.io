@@ -3,9 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
-    "dev": "velite && next dev",
+    "dev": "velite --strict && next dev",
     "dev:content": "velite --watch",
-    "build": "node scripts/build-content.mjs && next build --webpack",
+    "build": "velite --strict && next build --webpack",
     "preview": "npx serve out",
     "lint": "eslint .",
     "assets": "node scripts/prepare-assets.mjs"

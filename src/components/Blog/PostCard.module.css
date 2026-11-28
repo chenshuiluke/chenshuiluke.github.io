@@ -10,7 +10,7 @@
 }
 .card:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 6px 6px #080e20, inset 0 3px #293c58;
+  box-shadow: 6px 6px var(--pixel-shadow), inset 0 3px #293c58;
 }
 .card:focus-visible {
   outline: 2px solid var(--warm);
@@ -44,7 +44,7 @@
 }
 .meta {
   margin-top: auto;
-  color: #8f98b3;
+  color: var(--ink-mute);
 }
 
 .title {
@@ -64,5 +64,5 @@
   font-family: var(--font-nunito), sans-serif;
   font-size: 0.98rem;
   line-height: 1.55;
-  color: #c4cbd9;
+  color: var(--ink-soft);
 }

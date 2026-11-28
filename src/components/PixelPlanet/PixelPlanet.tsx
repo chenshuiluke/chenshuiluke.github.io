@@ -164,7 +164,7 @@ export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?:
 
   return (
     <span
-      className={`${kind === "moon" ? styles.moon : styles.planet} ${fixed ? styles.fixed : ""}`}
+      className={`${styles.planet} ${fixed ? styles.fixed : ""}`}
       data-planet={fixed ? undefined : kind}
       aria-hidden="true"
     >

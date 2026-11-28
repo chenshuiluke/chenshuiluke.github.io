@@ -11,6 +11,6 @@
 
 .bar {
   height: 100%;
-  background: #e9c789;
-  box-shadow: 0 2px #080e20;
+  background: var(--gold);
+  box-shadow: 0 2px var(--pixel-shadow);
 }

@@ -58,7 +58,8 @@ const CRATERS = Array.from({ length: 16 }, () => {
   return { x, y, width };
 });
 
-export function Moonscape({ links = false }: { links?: boolean }) {
+// `showLinks` adds the Contact / GitHub / RSS links that sit on the ground.
+export function Moonscape({ showLinks }: { showLinks: boolean }) {
   return (
     <footer className={styles.ground}>
       <svg
@@ -98,10 +99,12 @@ export function Moonscape({ links = false }: { links?: boolean }) {
         <rect x={LANDER_X + 5} y={landerGround - 14} width="1" height="3" fill="#8f96b8" />
         <rect className={styles.beacon} x={LANDER_X + 4} y={landerGround - 16} width="3" height="2" fill="#ff5f6a" />
       </svg>
-      {links && (
+      {showLinks && (
         <nav className={styles.links} aria-label="Footer">
+          {/* SpaceSimulation leans every [data-hole-text] element toward the black hole. */}
           <a href={`mailto:${EMAIL}`}><span data-hole-text>Contact</span></a>
           <a href={GITHUB_URL}><span data-hole-text>GitHub</span></a>
+          {/* /rss.xml is written by velite.config.ts each time the site is built. */}
           <a href="/rss.xml"><span data-hole-text>RSS</span></a>
         </nav>
       )}

@@ -1,12 +1,23 @@
-import { posts } from "@/content";
-import { PostHighlights } from "./PostHighlights";
+import { listedPosts } from "@/content";
+import { RecentPostsCarousel } from "./RecentPostsCarousel";
+
+// The "From the blog" box on the home page.
+//
+// This half runs while the site is being built: it picks the newest posts and
+// keeps only the three facts the box shows. RecentPostsCarousel.tsx is the
+// half that runs in the visitor's browser and flips between them.
+
+const POSTS_TO_SHOW = 3;
 
 export function RecentPosts() {
-  const latest = [...posts]
-    .filter((post) => !post.draft)
-    .sort((a, b) => +new Date(b.date) - +new Date(a.date))
-    .slice(0, 3)
-    .map(({ title, summary, permalink }) => ({ title, summary, permalink }));
-
-  return latest.length ? <PostHighlights posts={latest} /> : null;
+  const newest = listedPosts.slice(0, POSTS_TO_SHOW);
+  if (newest.length === 0) {
+    return null;
+  }
+  const previews = newest.map((post) => ({
+    title: post.title,
+    summary: post.summary,
+    permalink: post.permalink,
+  }));
+  return <RecentPostsCarousel posts={previews} />;
 }

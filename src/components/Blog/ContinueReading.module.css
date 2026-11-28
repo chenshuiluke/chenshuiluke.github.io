@@ -1,25 +1,27 @@
-.more {
+.section {
   max-width: 1080px;
   margin: 64px auto 0;
 }
 
-.head {
+/* The heading on the left, the "All essays" link on the right, a line under both. */
+.headingRow {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 28px;
   padding-bottom: 10px;
-  border-bottom: 2px solid #31425f;
+  border-bottom: 2px solid var(--rule);
   font-family: var(--font-pixel), monospace;
 }
 
-.h {
+.heading {
   font-size: 1.7rem;
+  font-weight: 400;
   letter-spacing: 0.06em;
   color: var(--cream);
 }
 
-.a {
+.allLink {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -30,22 +32,6 @@
   color: var(--warm);
   text-decoration: none;
 }
-.a:hover {
-  color: #ffe3af;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (max-width: 900px) {
-  .grid {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
+.allLink:hover {
+  color: var(--hover-cream);
 }

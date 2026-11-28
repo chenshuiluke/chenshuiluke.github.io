@@ -26,7 +26,7 @@ export default function BlogLayout({
 }) {
   return (
     <div className={`${sourceSerif.variable} ${jetbrainsMono.variable}`}>
-      <SiteChrome>{children}</SiteChrome>
+      <SiteChrome showFooterLinks={true}>{children}</SiteChrome>
     </div>
   );
 }

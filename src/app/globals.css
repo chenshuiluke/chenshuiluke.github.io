@@ -128,6 +128,12 @@ html {
   background-clip: text;
   color: transparent;
 }
+/* A heading whose words are separate [data-hole-text] pieces leaves the fill
+   to them. If the heading painted it too, the browser would draw a stray
+   second copy of any word that the black hole has moved. */
+.title-screen:has([data-hole-text]) {
+  background-image: none;
+}
 
 /* ---- .pixel-panel: a raised box ----
    The surface that cards and articles sit on. */

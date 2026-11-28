@@ -1,15 +1,30 @@
 import Image from "next/image";
+import { AIM_POSES } from "./aim-poses";
 import styles from "./Avatar.module.css";
 
-// The same drawing re-posed with the camera aimed up or down. They are made
-// from the original by scripts/avatar-aim.mjs.
-const AIMED = ["up-2", "up-1", "down-1", "down-2"];
-
+// The drawing of Luke holding a camera, at the top of the home page.
+//
+// This file only lays the pieces out. What makes him lively is done by
+// SpaceSimulation (see avatar-camera.ts in its folder), which finds each
+// piece by the data- label on it:
+//
+//   data-space-avatar   the whole thing: used to find where his face is
+//   data-avatar-pose    flipped so he faces right, and leaned back or forward
+//   data-aim-base       the usual picture, hidden while he is aiming
+//   data-aim-frame      the pictures of him aiming up or down, shown one at a time
+//   data-avatar-flash   the camera's flash, fired each time he takes a photo
+//   data-avatar-eyes    his eyes, drawn over the picture, tipped along with his head
+//   data-avatar-pupil   the two pupils, moved so that he watches the black hole
+//
+// Avatar.module.css also reacts to data-hole-mood, which SpaceSimulation sets
+// on the whole thing: "worried" shrinks his pupils and shows a bead of sweat.
+//
+// The long lists of numbers below are shapes, each drawn as a path of
+// straight lines over the 1254 by 1254 pixel original picture. They were
+// traced by hand from the artwork and are not meant to be read.
 export function Avatar() {
   return (
     <div className={styles.wrap} data-space-avatar>
-      {/* To photograph something SpaceSimulation mirrors this to face it, and
-          swaps the picture for one with the camera aimed up or down at it. */}
       <div className={styles.pose} data-avatar-pose>
         <Image
           src="/luke-avatar-pixel.webp"
@@ -19,22 +34,22 @@ export function Avatar() {
           priority
           data-aim-base
         />
-        {AIMED.map((aim) => (
+        {AIM_POSES.map((pose) => (
           <Image
-            key={aim}
+            key={pose.name}
             className={styles.aimed}
-            src={`/avatar-aim/${aim}.webp`}
+            src={`/avatar-aim/${pose.name}.webp`}
             alt=""
             width={440}
             height={440}
             loading="lazy"
-            data-aim-frame={aim}
+            data-aim-frame={pose.name}
           />
         ))}
-        {/* The camera's flash. SpaceSimulation fires it each time he takes a photo. */}
         <span className={styles.flash} data-avatar-flash aria-hidden="true" />
-        <svg className={styles.reaction} viewBox="0 0 1254 1254" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
+        <svg className={styles.reaction} viewBox="0 0 1254 1254" aria-hidden="true" focusable="false" shapeRendering="crispEdges" data-avatar-eyes>
           <defs>
+            {/* The outline of each eye. The pupils are only shown inside these, so they cannot slide off his face. */}
             <clipPath id="avatar-left-eye">
               <path d="M519 461H545V466H557V477H571V513H560V526H543V534H527V526H516V515H507V481H513V469H519Z" />
             </clipPath>
@@ -42,6 +57,7 @@ export function Avatar() {
               <path d="M682 444H726V450H742V459H752V505H740V519H720V528H698V520H683V508H673V492H667V468H674V453H682Z" />
             </clipPath>
           </defs>
+          {/* Left eye: the white, a shadow along its bottom, then the pupil. */}
           <g clipPath="url(#avatar-left-eye)">
             <path d="M500 450H580V540H500Z" fill="#fff5d5" />
             <path d="M500 517H580V540H500Z" fill="#ead4a7" />
@@ -54,6 +70,7 @@ export function Avatar() {
               </g>
             </g>
           </g>
+          {/* Right eye, the same way. */}
           <g clipPath="url(#avatar-right-eye)">
             <path d="M660 437H763V537H660Z" fill="#fff5d5" />
             <path d="M660 511H763V537H660Z" fill="#ead4a7" />
@@ -66,6 +83,7 @@ export function Avatar() {
               </g>
             </g>
           </g>
+          {/* Shown only when he is worried: a patch of skin over his smile, a wavy mouth, and a bead of sweat. */}
           <g className={styles.worry}>
             <path d="M596 585H694V621H596Z" fill="#fcbe75" />
             <path d="M608 610H618V603H632V597H653V603H668V609H678V618H668V613H654V608H632V612H619V618H608Z" fill="#18172b" />

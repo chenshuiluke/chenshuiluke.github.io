@@ -1,26 +1,33 @@
 import type { ReactNode } from "react";
-import { constellations, SKY_VIEW } from "@/lib/constellations";
+import { CONSTELLATION_PICTURE, constellations } from "@/lib/constellations";
 import styles from "./HeroSky.module.css";
 
-// The home page's constellations, wrapped around the page content. The stars
-// themselves are drawn by Sky.tsx; this draws the lines and names.
-// Sky.tsx measures the [data-hero-sky] element to put its stars exactly on these lines.
+// The top section of the home page: the constellations, with the page's
+// content (`children`) laid over them.
+//
+// This file draws the constellations' lines and names. The stars on their
+// points are drawn by Sky.tsx, which measures the [data-hero-sky] element
+// below so that its stars land exactly on these lines.
+//
+// The shapes themselves are in src/lib/constellations.ts.
 export function HeroSky({ children }: { children: ReactNode }) {
   return (
     <div className={styles.hero} data-hero-sky>
       <svg
         className={styles.constellations}
-        viewBox={`0 0 ${SKY_VIEW.width} ${SKY_VIEW.height}`}
+        viewBox={`0 0 ${CONSTELLATION_PICTURE.width} ${CONSTELLATION_PICTURE.height}`}
         fill="none"
         aria-hidden="true"
       >
-        {constellations.map(({ name, label, lines }, i) => (
-          <g key={name} className={styles.constellation} style={{ animationDelay: `${0.6 + i * 0.7}s` }}>
-            {lines.map((line, j) => (
-              // pathLength lets the CSS draw every line in over the same time, whatever its real length.
-              <polyline key={j} points={line.map((point) => point.join(",")).join(" ")} pathLength={1} />
+        {constellations.map((constellation, index) => (
+          // Each constellation draws itself in a little after the one before.
+          <g key={constellation.name} className={styles.constellation} style={{ animationDelay: `${0.6 + index * 0.7}s` }}>
+            {constellation.lines.map((line, lineIndex) => (
+              // `points` wants the line written as "x,y x,y x,y".
+              // pathLength={1} lets the CSS draw every line in over the same time, whatever its real length.
+              <polyline key={lineIndex} points={line.map((point) => point.join(",")).join(" ")} pathLength={1} />
             ))}
-            <text x={label[0]} y={label[1]}>{name}</text>
+            <text x={constellation.namePlace[0]} y={constellation.namePlace[1]}>{constellation.name}</text>
           </g>
         ))}
       </svg>

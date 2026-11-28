@@ -1,0 +1,402 @@
+// Draws the black hole.
+//
+// What you see, from the middle outward:
+//   the shadow      a black disc: the hole itself, from which no light escapes
+//   a thin ring     light skimming the shadow's edge
+//   the far side    the back of the disk, whose light is bent up over the top of the shadow
+//   the disk        a tilted, glowing ring of hot gas circling the hole, crossing in front of it
+//   embers          a few loose sparks circling just outside
+//
+// The hole has a small picture of its own (HOLE_PICTURE_WIDTH by
+// HOLE_PICTURE_HEIGHT pixels) which is shown at twice that size, so each of
+// its pixels is a crisp 2 by 2 block on screen. Every size in the drawing is
+// worked out from one number, the shadow's radius, so the picture stays sharp
+// as the hole grows instead of being stretched.
+//
+// In this file, top to bottom:
+//   1. Sizes and colours
+//   2. paintBlackHole       the hole and its disk
+//   3. drawSwallowedPieces  strips of whatever it has eaten, circling in
+//   4. drawMissileHit       the flash when a UFO's missile hits it
+//
+// The hole's rules (pulling, swallowing, bending light) are in black-hole.ts.
+import { keepBetween, type Rgb } from "./pixel-art";
+
+// ---- 1. Sizes and colours ----
+
+export const HOLE_PICTURE_WIDTH = 192; // pixels
+export const HOLE_PICTURE_HEIGHT = 136; // pixels
+// Each pixel of the hole's picture covers this many screen pixels each way.
+// SpaceSimulation.module.css sizes the picture to match (384 by 272).
+export const SCREEN_PIXELS_PER_HOLE_PIXEL = 2;
+const CENTRE_X = HOLE_PICTURE_WIDTH / 2;
+const CENTRE_Y = HOLE_PICTURE_HEIGHT / 2;
+
+// How big to paint the shadow, in the picture's pixels, for a hole of the given radius.
+export function shadowSizeFor(holeRadius: number) {
+  return holeRadius * 0.65;
+}
+
+// The disk is tilted: it rises to the right by this angle.
+const DISK_TILT = 20 * Math.PI / 180; // 20 degrees, written in radians
+const TILT_COS = Math.cos(DISK_TILT);
+const TILT_SIN = Math.sin(DISK_TILT);
+// The disk is a circle seen nearly edge-on, so it looks like a long thin oval.
+const DISK_HALF_LENGTH = 3.6; // From the centre to its tip, in shadow radiuses...
+const DISK_HALF_WIDTH = 0.8; // ...and from the centre to its near edge.
+const DISK_INNER_EDGE = 0.3; // Where the disk starts, as a fraction of the way out to its tip.
+
+// The glow's colours from coldest (dark purple) to hottest (nearly white).
+// "Heat" below is a position in this list.
+const HEAT_COLORS: Rgb[] = [
+  [37, 24, 65], [79, 37, 100], [135, 47, 110], [197, 60, 77], [237, 87, 52],
+  [255, 144, 56], [255, 195, 94], [255, 226, 157], [255, 250, 223],
+];
+const HOTTEST = HEAT_COLORS.length - 1;
+const SHADOW_COLOR: Rgb = [2, 2, 9];
+const SOLID = 255;
+const HALF_SOLID = 150; // For the soft outer edges.
+
+// A spot in the picture, measured two ways from the hole's centre.
+type Spot = {
+  x: number; // Straight across and down, in pixels...
+  y: number;
+  along: number; // ...and along the tilted disk's length, and across its width.
+  across: number;
+  distance: number; // How far from the centre.
+  checker: number; // 0 or 1 in a chessboard pattern, used to roughen edges between colours.
+  comingTowardUs: boolean; // The disk spins. The side spinning toward us looks brighter than the other.
+};
+
+// What to paint at a spot: which heat colour, and how solid.
+type Paint = { heat: number; solidness: number };
+
+// Finds where a point of the tilted disk lands in the picture.
+function diskToPicture(along: number, across: number) {
+  return {
+    x: Math.round(CENTRE_X + along * TILT_COS + across * TILT_SIN),
+    y: Math.round(CENTRE_Y - along * TILT_SIN + across * TILT_COS),
+  };
+}
+
+function isInsidePicture(x: number, y: number) {
+  return x >= 0 && y >= 0 && x < HOLE_PICTURE_WIDTH && y < HOLE_PICTURE_HEIGHT;
+}
+
+// Sets one pixel of the picture. `pixels` holds four numbers per pixel: red, green, blue, solidness.
+function setPixel(pixels: Uint8ClampedArray, x: number, y: number, color: Rgb, solidness: number) {
+  const offset = (y * HOLE_PICTURE_WIDTH + x) * 4;
+  pixels[offset] = color[0];
+  pixels[offset + 1] = color[1];
+  pixels[offset + 2] = color[2];
+  pixels[offset + 3] = solidness;
+}
+
+// ---- 2. Painting the hole ----
+
+// Paints the whole hole into `pixels`.
+//   shadowRadius  the size of the dark centre, in the picture's pixels
+//   swirl         0 to 1 over one loop of the disk's slow swirling
+//   flare         how brightly the disk is flaring after a meal: 1 at the moment
+//                 it swallows a planet, fading to 0 about a second later.
+//                 While flaring, the disk heats up, a bright wave runs inward
+//                 along it, and a streak of light shoots out along its length.
+export function paintBlackHole(pixels: Uint8ClampedArray, shadowRadius: number, swirl: number, flare: number) {
+  pixels.fill(0);
+  const diskHalfLength = shadowRadius * DISK_HALF_LENGTH;
+  // How far the flare's streak of light reaches along the disk.
+  const streakLength = diskHalfLength * (1 + flare * 0.85);
+
+  // Only the part of the picture that the drawing can reach is visited.
+  const reachAcross = Math.min(CENTRE_X, Math.ceil(streakLength + 5));
+  const reachDown = Math.min(CENTRE_Y, Math.ceil(shadowRadius * 3.3 + 5));
+  for (let y = CENTRE_Y - reachDown; y < CENTRE_Y + reachDown; y++) {
+    for (let x = CENTRE_X - reachAcross; x < CENTRE_X + reachAcross; x++) {
+      paintHolePixel(pixels, x, y, shadowRadius, swirl, flare);
+    }
+  }
+  if (flare > 0.05) {
+    paintFlareStreak(pixels, shadowRadius, flare, streakLength);
+  }
+  paintEmbers(pixels, shadowRadius, swirl);
+}
+
+// Decides the colour of one pixel. The layers are tried from back to front,
+// and each one that covers this pixel replaces the one before.
+function paintHolePixel(pixels: Uint8ClampedArray, x: number, y: number, shadowRadius: number, swirl: number, flare: number) {
+  const fromCentreX = x + 0.5 - CENTRE_X;
+  const fromCentreY = y + 0.5 - CENTRE_Y;
+  const along = fromCentreX * TILT_COS - fromCentreY * TILT_SIN;
+  const spot: Spot = {
+    x: fromCentreX,
+    y: fromCentreY,
+    along,
+    across: fromCentreX * TILT_SIN + fromCentreY * TILT_COS,
+    distance: Math.hypot(fromCentreX, fromCentreY),
+    checker: (x + y) % 2,
+    comingTowardUs: along < 0,
+  };
+
+  let paint: Paint | null = null;
+
+  // Layer 1: a faint glow round everything, on every third pixel only.
+  const glowReach = shadowRadius * (2.7 + flare * 0.5);
+  if (spot.distance < glowReach && (x + y) % 3 === 0) {
+    paint = { heat: flare > 0.5 ? 2 : 1, solidness: 96 + flare * 80 };
+  }
+  // Layer 2: light from the far side of the disk.
+  const farSide = farSideLight(spot, shadowRadius, swirl, flare);
+  if (farSide) {
+    paint = farSide;
+  }
+  // Layer 3: the thin bright ring hugging the shadow's edge.
+  const insideShadow = spot.distance < shadowRadius;
+  if (!insideShadow && spot.distance < shadowRadius + 1.1) {
+    paint = { heat: spot.comingTowardUs ? HOTTEST : HOTTEST - 1, solidness: SOLID };
+  }
+  // Layer 4: the near side of the disk, crossing in front of the shadow.
+  const disk = nearSideOfDisk(spot, shadowRadius, swirl, flare);
+  if (disk) {
+    paint = disk;
+  }
+
+  if (insideShadow && !disk) {
+    setPixel(pixels, x, y, SHADOW_COLOR, SOLID);
+  } else if (paint) {
+    setPixel(pixels, x, y, HEAT_COLORS[paint.heat], paint.solidness);
+  }
+}
+
+// The back of the disk is hidden behind the hole, but the hole's gravity
+// bends its light up over the top of the shadow and, more thinly, under the
+// bottom. Returns what to paint at this spot, or null if that light does not reach it.
+function farSideLight(spot: Spot, shadowRadius: number, swirl: number, flare: number): Paint | null {
+  const aboveCentre = spot.y < 0;
+  // How far out from the centre this light reaches: further above than below, and less toward the sides.
+  const reach = shadowRadius * (aboveCentre ? 1.74 : 1.3) - Math.abs(spot.x) * 0.1;
+  if (spot.distance >= reach) {
+    return null;
+  }
+  // 0 at the shadow's edge, 1 at the outer edge of this light.
+  const outward = (spot.distance - shadowRadius) / (reach - shadowRadius);
+  // A wave pattern that turns as `swirl` advances, so the light seems to flow round the hole.
+  const flow = Math.sin(Math.atan2(spot.y, spot.x) * 5 + swirl * Math.PI * 2 + outward * 6);
+  const brighterIfComing = spot.comingTowardUs ? 0.8 : -0.4;
+  // Hottest next to the shadow, cooler further out.
+  const heat = 7.4 - outward * 5.6 + flow * 0.8 + spot.checker * 0.8 + brighterIfComing + flare * 2;
+  return {
+    heat: keepBetween(Math.round(heat), 1, HOTTEST),
+    solidness: outward > 0.82 ? HALF_SOLID : SOLID,
+  };
+}
+
+// The part of the disk on our side of the hole. Returns what to paint at this
+// spot, or null if the spot is not on it.
+function nearSideOfDisk(spot: Spot, shadowRadius: number, swirl: number, flare: number): Paint | null {
+  const halfLength = shadowRadius * DISK_HALF_LENGTH;
+  const halfWidth = shadowRadius * DISK_HALF_WIDTH;
+  // How far out along the disk this spot is: 0 at the centre, 1 at the disk's outer edge.
+  const outward = Math.hypot(spot.along / halfLength, spot.across / halfWidth);
+  // Only the half of the disk nearer to us is drawn here. The far half passes behind the shadow.
+  const inFrontOfHole = spot.across > shadowRadius * 0.16 || spot.distance > shadowRadius * 1.18;
+  if (outward <= DISK_INNER_EDGE || outward >= 1 || !inFrontOfHole) {
+    return null;
+  }
+  // The direction of this spot round the disk.
+  const angle = Math.atan2(spot.across / halfWidth, spot.along / halfLength);
+  // Two wave patterns that turn as `swirl` advances: broad bands and fine flecks.
+  const bands = Math.sin(angle * 6 - swirl * Math.PI * 2 + outward * 38);
+  const flecks = Math.sin(angle * 23 + outward * 71 - swirl * Math.PI * 4);
+  // While flaring, a bright wave starts at the disk's outer edge and runs inward.
+  let wave = 0;
+  if (flare > 0) {
+    wave = Math.max(0, 1 - Math.abs(outward - flare) / 0.14) * 3;
+  }
+  const brighterIfComing = spot.comingTowardUs ? 1.2 : -0.3;
+  // Hottest at the inner edge, cooler toward the outer edge.
+  const heat = 2 + (1 - outward) * 5.4 + bands * 1.5 + flecks * 0.8 + spot.checker * 0.7 + brighterIfComing + flare * 2 + wave;
+  return {
+    heat: keepBetween(Math.floor(heat), 0, HOTTEST),
+    solidness: outward > 0.94 ? HALF_SOLID : SOLID,
+  };
+}
+
+// The flare's streak: a thin line of light along the disk, in front of the
+// shadow. It is two pixels thick near the hole and fades toward its tips.
+function paintFlareStreak(pixels: Uint8ClampedArray, shadowRadius: number, flare: number, streakLength: number) {
+  const thickPartLength = shadowRadius * DISK_HALF_LENGTH * 0.5;
+  for (let along = -Math.floor(streakLength); along <= streakLength; along++) {
+    const brightness = flare * (1 - Math.abs(along) / streakLength) ** 0.7;
+    const thickness = Math.abs(along) < thickPartLength ? 2 : 1;
+    for (let row = 0; row < thickness; row++) {
+      const place = diskToPicture(along, shadowRadius * 0.3 + row);
+      if (!isInsidePicture(place.x, place.y)) {
+        continue;
+      }
+      const color = HEAT_COLORS[brightness > 0.45 ? HOTTEST : HOTTEST - 1];
+      const solidness = Math.round(SOLID * Math.min(1, brightness * 1.6));
+      setPixel(pixels, place.x, place.y, color, solidness);
+    }
+  }
+}
+
+// Fourteen loose sparks circling just outside the disk.
+function paintEmbers(pixels: Uint8ClampedArray, shadowRadius: number, swirl: number) {
+  const EMBERS = 14;
+  const halfLength = shadowRadius * DISK_HALF_LENGTH;
+  const halfWidth = shadowRadius * DISK_HALF_WIDTH;
+  for (let i = 0; i < EMBERS; i++) {
+    // Evenly spaced round the circle, and all carried round together as `swirl` advances.
+    const angle = (i / EMBERS + swirl) * Math.PI * 2;
+    // Every ember sits a slightly different distance out: 0, 2 or 4 pixels past the disk's tip.
+    const along = Math.cos(angle) * (halfLength + (i % 3) * 2);
+    const across = Math.sin(angle) * halfWidth * 1.25;
+    const place = diskToPicture(along, across);
+    if (!isInsidePicture(place.x, place.y)) {
+      continue;
+    }
+    // Every third ember is white-hot; the rest are orange.
+    const color = HEAT_COLORS[i % 3 === 0 ? HOTTEST : 5];
+    setPixel(pixels, place.x, place.y, color, 220);
+  }
+}
+
+// ---- 3. What the hole has swallowed ----
+
+// One strip of something the hole swallowed. For a few seconds it circles in
+// toward the hole along the disk, glowing hotter and fading.
+export type SwallowedPiece = {
+  picture: HTMLCanvasElement; // The picture of the thing that was swallowed...
+  column: number; // ...which upright strip of it this piece is, counting from 0...
+  columns: number; // ...out of how many strips.
+  swallowedAt: number; // When, in seconds since the simulation started.
+  angle: number; // Where round the hole it starts, in radians.
+};
+
+export const SECONDS_TO_FALL_IN = 5; // How long a swallowed piece circles before it is gone.
+const MOST_SWALLOWED_PIECES = 32;
+
+// Adds a piece to the list of things circling in. When the list is full, the oldest is dropped.
+export function addSwallowedPiece(pieces: SwallowedPiece[], piece: SwallowedPiece) {
+  if (pieces.length >= MOST_SWALLOWED_PIECES) {
+    pieces.shift();
+  }
+  pieces.push(piece);
+}
+
+// Draws every swallowed piece onto the hole's picture as it is at time `now`
+// (seconds since the simulation started).
+export function drawSwallowedPieces(context: CanvasRenderingContext2D, pieces: SwallowedPiece[], now: number, shadowRadius: number) {
+  context.save();
+  context.imageSmoothingEnabled = false;
+  for (const piece of pieces) {
+    const age = now - piece.swallowedAt;
+    if (age < 0 || age >= SECONDS_TO_FALL_IN) {
+      continue;
+    }
+    drawSwallowedPiece(context, piece, age, shadowRadius);
+  }
+  context.restore();
+}
+
+// Draws one piece, `age` seconds after it was swallowed, as a short curved
+// smear of three dabs following one another round the hole.
+function drawSwallowedPiece(context: CanvasRenderingContext2D, piece: SwallowedPiece, age: number, shadowRadius: number) {
+  // 0 when just swallowed, 1 when about to vanish.
+  const progress = age / SECONDS_TO_FALL_IN;
+  // Appears quickly, fades out slowly at the end.
+  const visibility = Math.min(1, age * 8, (SECONDS_TO_FALL_IN - age) * 0.8);
+  // It starts out past the disk's tip and spirals inward. Each strip keeps a slightly different lane.
+  const lane = (piece.column % 4 - 1.5) * 0.7;
+  const distance = shadowRadius * (3.3 - progress * 1.4) + lane;
+  // It circles faster the longer it has been falling.
+  const speed = 2.5 + (piece.column % 3) * 0.2;
+  const turned = piece.angle + piece.column * 0.17 + age * speed + age * age * 0.15;
+  const stripWidth = piece.picture.width / piece.columns;
+
+  for (let dab = 0; dab < 3; dab++) {
+    // Each dab trails a little behind the one before; the smear lengthens as it heats up.
+    const angle = turned - dab * (0.07 + progress * 0.15);
+    const along = Math.cos(angle) * distance;
+    const across = Math.sin(angle) * distance * DISK_HALF_WIDTH / DISK_HALF_LENGTH;
+    const fromCentreX = along * TILT_COS + across * TILT_SIN;
+    const fromCentreY = -along * TILT_SIN + across * TILT_COS;
+    // On the far side of the hole the piece passes behind the shadow, so it is not drawn.
+    const onFarSide = across <= shadowRadius * 0.18;
+    if (onFarSide && Math.hypot(fromCentreX, fromCentreY) < shadowRadius * 1.45) {
+      continue;
+    }
+    const x = Math.round(CENTRE_X + fromCentreX);
+    const y = Math.round(CENTRE_Y + fromCentreY);
+    const dabVisibility = visibility * (1 - dab * 0.22);
+    // A 4 by 2 pixel dab showing a slice of the swallowed thing's picture...
+    context.globalAlpha = dabVisibility;
+    context.drawImage(
+      piece.picture,
+      piece.column * stripWidth, piece.picture.height * (0.2 + dab * 0.2), stripWidth, piece.picture.height * 0.2,
+      x - 2, y - 1, 4, 2,
+    );
+    // ...washed over with orange, then cream, as it heats up.
+    context.globalAlpha = dabVisibility * progress * 0.75;
+    context.fillStyle = progress < 0.6 ? "#ffb35c" : "#fff0c4";
+    context.fillRect(x - 2, y - 1, 4, 2);
+  }
+}
+
+// ---- 4. A missile hit ----
+
+export const SECONDS_OF_HIT_FLASH = 0.7;
+// The cracks below were drawn for a shadow 11 pixels in radius. They are scaled to fit other sizes.
+const HIT_DRAWN_FOR_SHADOW = 11;
+
+// Draws one small block of the hit. Its place (measured from the hole's
+// centre) and size are given for a shadow of the usual size, then scaled.
+function drawHitBlock(context: CanvasRenderingContext2D, scale: number, x: number, y: number, width: number, height: number) {
+  context.fillRect(
+    Math.round(CENTRE_X + x * scale),
+    Math.round(CENTRE_Y + y * scale),
+    Math.max(1, Math.round(width * scale)),
+    Math.max(1, Math.round(height * scale)),
+  );
+}
+
+// Draws the moment a UFO's missile hits: for under a second, sparks fly off
+// the disk and cracks of light cut across the shadow.
+export function drawMissileHit(context: CanvasRenderingContext2D, secondsSinceHit: number, shadowRadius: number) {
+  if (secondsSinceHit < 0 || secondsSinceHit >= SECONDS_OF_HIT_FLASH) {
+    return;
+  }
+  // 1 at the moment of the hit, fading to 0.
+  const strength = 1 - secondsSinceHit / SECONDS_OF_HIT_FLASH;
+  const scale = shadowRadius / HIT_DRAWN_FOR_SHADOW;
+
+  context.save();
+
+  // Twenty-four sparks flying outward in a ring. Every third one is bigger and flies further.
+  context.globalAlpha = strength;
+  for (let i = 0; i < 24; i++) {
+    const angle = i * Math.PI / 12 + secondsSinceHit * 2;
+    const isBig = i % 3 === 0;
+    const distance = isBig ? 18 + secondsSinceHit * 22 : 13 + secondsSinceHit * 9;
+    context.fillStyle = i % 2 === 0 ? "#d18bff" : "#99f4ff";
+    drawHitBlock(context, scale, Math.cos(angle) * distance, Math.sin(angle) * distance * 0.8, isBig ? 3 : 2, 2);
+  }
+
+  // A jagged crack of light down the shadow: white at first, then violet.
+  context.globalAlpha = strength * strength;
+  context.fillStyle = secondsSinceHit < 0.12 ? "#f1ffff" : "#b2a1ff";
+  for (let i = 0; i < 7; i++) {
+    drawHitBlock(context, scale, -5 + (i % 3) * 2, -10 + i * 3, 3, 4);
+    if (i > 2 && i < 6) {
+      drawHitBlock(context, scale, -2 + i, -7 + i * 2, 4, 2);
+    }
+  }
+
+  // Two dark gaps that make the disk look broken for a moment.
+  context.globalAlpha = strength * 0.85;
+  context.fillStyle = "#090816";
+  drawHitBlock(context, scale, -30, 6, 5, 3);
+  drawHitBlock(context, scale, 18, -10, 7, 3);
+
+  context.restore();
+}

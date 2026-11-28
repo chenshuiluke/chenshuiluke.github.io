@@ -1,164 +1,195 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createCanvas } from "@/lib/pixel-art";
 import {
-  createPlanetPainter, MAP_HEIGHT, MAP_WIDTH, paintRings, PLANET_SIZE, planetMaps, RING_HEIGHT, RING_WIDTH,
+  MAP_HEIGHT, MAP_WIDTH, paintRings, PLANET_SIZE, planetMaps, RING_HEIGHT, RING_WIDTH,
   type PlanetKind,
 } from "@/lib/pixel-planets";
+import type { MessageFromWorker, MessageToWorker } from "@/lib/planet.worker";
 import styles from "./PixelPlanet.module.css";
 
 /*
- * One slowly turning pixel-art planet. The turning is repainted by a shared
- * background worker (src/lib/planet.worker.ts) so it never slows the page.
- * Browsers that can't do that repaint the canvas here instead.
+ * One slowly turning pixel-art planet.
  *
- * Nothing loads or animates until the planet first scrolls into view.
- * SpaceSimulation finds the planet by its data-planet attribute and moves it.
+ * This file only sets the planet up. The painting is done by a "worker", a
+ * second program the browser runs alongside the page so that painting never
+ * slows the page down. Three steps:
+ *
+ *   1. Download the planet's surface map (a flat picture, like a world map).
+ *   2. Start the worker, if it is not already running. One worker paints every planet.
+ *   3. Hand the worker this planet's picture and its map. From then on the
+ *      worker repaints the picture; this file only tells it when to start and stop.
+ *
+ * Nothing is downloaded until the planet first scrolls into view. Until it is
+ * ready, the CSS shows a plain shaded ball. Browsers too old to animate
+ * inside a worker keep that ball.
+ *
+ * The drawing itself is in src/lib/pixel-planets.ts, and the worker is
+ * src/lib/planet.worker.ts.
  */
 
-// Each world map is downloaded and decoded once, however many planets use it.
-const maps = new Map<PlanetKind, Promise<Uint8ClampedArray>>();
-function loadMap(kind: PlanetKind) {
-  let loading = maps.get(kind);
-  if (!loading) {
-    loading = new Promise<Uint8ClampedArray>((resolve, reject) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.onload = () => {
-        try {
-          // Draw the image to a canvas to read its raw pixels.
-          const canvas = document.createElement("canvas");
-          canvas.width = MAP_WIDTH;
-          canvas.height = MAP_HEIGHT;
-          const context = canvas.getContext("2d", { willReadFrequently: true });
-          if (!context) { reject(new Error("Planet map canvas unavailable")); return; }
-          context.drawImage(image, 0, 0);
-          resolve(context.getImageData(0, 0, MAP_WIDTH, MAP_HEIGHT).data);
-        } catch (error) { reject(error); }
-      };
-      image.onerror = () => reject(new Error("Planet map failed to load"));
-      image.src = planetMaps[kind];
-    }).catch((error) => { maps.delete(kind); throw error; });
-    maps.set(kind, loading);
-  }
-  return loading;
+// Downloads one surface map and reads out its pixels.
+async function downloadMap(kind: PlanetKind) {
+  const picture = new Image();
+  picture.src = planetMaps[kind];
+  // Waits until the picture has arrived and is ready to draw. Fails if it cannot be downloaded.
+  await picture.decode();
+  // The only way to read a picture's pixels is to draw it on a canvas and read that.
+  const { context } = createCanvas(MAP_WIDTH, MAP_HEIGHT);
+  context.drawImage(picture, 0, 0);
+  return context.getImageData(0, 0, MAP_WIDTH, MAP_HEIGHT).data;
 }
 
-// One worker paints every planet. Resolves to null if this browser can't animate in a worker.
-let sharedWorker: Promise<Worker | null> | undefined;
-function planetWorker() {
-  sharedWorker ??= new Promise<Worker | null>((resolve) => {
+// Each map is downloaded once, however many planets use it. A second planet
+// of the same kind waits for the first one's download instead of starting another.
+const mapDownloads = new Map<PlanetKind, Promise<Uint8ClampedArray>>();
+function loadMap(kind: PlanetKind) {
+  let download = mapDownloads.get(kind);
+  if (!download) {
+    download = downloadMap(kind);
+    mapDownloads.set(kind, download);
+    // If it failed, forget it, so the next planet of this kind tries again.
+    download.catch(() => mapDownloads.delete(kind));
+  }
+  return download;
+}
+
+// Starts the worker and waits for it to say whether it can animate.
+// Gives back the worker, or null if this browser cannot use one.
+function startWorker() {
+  return new Promise<Worker | null>((finish) => {
     try {
       const worker = new Worker(new URL("../../lib/planet.worker.ts", import.meta.url));
-      worker.onmessage = ({ data }) => {
-        if (data.type !== "ready") return;
-        if (data.supported) resolve(worker);
-        else { worker.terminate(); resolve(null); }
+      worker.onmessage = (event: MessageEvent<MessageFromWorker>) => {
+        if (event.data.canAnimate) {
+          finish(worker);
+        } else {
+          worker.terminate();
+          finish(null);
+        }
       };
-      worker.onerror = () => { worker.terminate(); resolve(null); };
-    } catch { resolve(null); }
+      worker.onerror = () => {
+        worker.terminate();
+        finish(null);
+      };
+    } catch {
+      finish(null);
+    }
   });
-  return sharedWorker;
 }
-let nextPlanetId = 0;
 
-// `fixed` planets stay where the page puts them; the rest are picked up by
-// SpaceSimulation (through data-planet) and moved by gravity.
+// One worker for the whole page, started when the first planet needs it.
+let workerStarting: Promise<Worker | null> | null = null;
+function planetWorker() {
+  if (!workerStarting) {
+    workerStarting = startWorker();
+  }
+  return workerStarting;
+}
+
+// Sends the worker a message. `handedOver` lists things given to the worker
+// outright (a picture can only belong to the page or to the worker, not both).
+function tellWorker(worker: Worker, message: MessageToWorker, handedOver: Transferable[] = []) {
+  worker.postMessage(message, handedOver);
+}
+
+// Each planet on the page gets a number, so the worker can tell them apart.
+let lastPlanetId = 0;
+
+// `kind` picks the planet. `fixed` is for planets used as still pictures in
+// the page, like the ones on blog posts. Without it, the planet is labelled
+// with data-planet, and SpaceSimulation finds it by that label and moves it with gravity.
 export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pictureRef = useRef<HTMLCanvasElement>(null);
   const ringsBackRef = useRef<HTMLCanvasElement>(null);
   const ringsFrontRef = useRef<HTMLCanvasElement>(null);
-  const ringed = kind === "gold" && !fixed;
+  const hasRings = kind === "gold" && !fixed;
 
-  // Rings never change, so each half is painted once.
+  // Rings never change, so each half is painted once, right here.
   useEffect(() => {
-    for (const [canvas, half] of [[ringsBackRef.current, "back"], [ringsFrontRef.current, "front"]] as const) {
+    const halves = [
+      { canvas: ringsBackRef.current, half: "back" as const },
+      { canvas: ringsFrontRef.current, half: "front" as const },
+    ];
+    for (const { canvas, half } of halves) {
       const context = canvas?.getContext("2d");
-      if (!context) continue;
+      if (!context) {
+        continue;
+      }
       const image = context.createImageData(RING_WIDTH, RING_HEIGHT);
       paintRings(image.data, half);
       context.putImageData(image, 0, 0);
     }
-  }, [ringed]);
+  }, [hasRings]);
 
+  // Sets the planet up once it is on the page, and tidies up when it leaves.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const id = ++nextPlanetId;
-    const planet = canvas.closest<HTMLElement>("[data-planet]");
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    const canUseWorker = typeof Worker !== "undefined" && typeof canvas.transferControlToOffscreen === "function";
+    const picture = pictureRef.current;
+    if (!picture) {
+      return;
+    }
+    const id = ++lastPlanetId;
+    const wantsLessMotion = matchMedia("(prefers-reduced-motion: reduce)");
     let onScreen = false;
     let loadStarted = false;
-    let disposed = false;
-    // Exactly one of these is set once the map has loaded.
+    let removed = false;
+    // Set once the worker has taken over the picture.
     let worker: Worker | null = null;
-    let paintHere: ((elapsedMs: number) => void) | null = null;
-    let request = 0;
-    let lastFrameAt = 0;
 
-    const shouldAnimate = () => !disposed && onScreen && !reducedMotion.matches && !document.hidden;
+    // A planet turns only while someone can see it, and only if they have not asked for less motion.
+    function shouldTurn() {
+      return onScreen && !wantsLessMotion.matches && !document.hidden;
+    }
 
-    // Only used when there is no worker.
-    const frame = (now: number) => {
-      const elapsedMs = lastFrameAt ? Math.min(now - lastFrameAt, 50) : 0;
-      lastFrameAt = now;
-      // SpaceSimulation hides a planet while it is torn apart or off screen.
-      if (planet?.style.visibility !== "hidden") paintHere?.(elapsedMs);
-      request = requestAnimationFrame(frame);
-    };
-
-    const startOrStop = () => {
+    function updateWorker() {
       if (worker) {
-        worker.postMessage({ type: "active", id, active: shouldAnimate() });
-        return;
+        tellWorker(worker, { type: "setTurning", id, turning: shouldTurn() });
       }
-      cancelAnimationFrame(request);
-      lastFrameAt = 0;
-      if (paintHere && shouldAnimate()) request = requestAnimationFrame(frame);
-    };
+    }
 
-    const load = async () => {
+    // Steps 1 to 3 from the top of this file.
+    async function load(canvas: HTMLCanvasElement) {
       try {
-        const [map, readyWorker] = await Promise.all([loadMap(kind), canUseWorker ? planetWorker() : null]);
-        if (disposed) return;
-        if (readyWorker) {
-          // Hand the canvas to the worker. From here on only the worker draws to it.
-          const offscreen = canvas.transferControlToOffscreen();
-          worker = readyWorker;
-          worker.postMessage({ type: "init", id, canvas: offscreen, map, kind, active: shouldAnimate() }, [offscreen]);
-        } else {
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Planet canvas unavailable");
-          paintHere = createPlanetPainter(context, kind, map);
-          paintHere(0);
+        const [map, readyWorker] = await Promise.all([loadMap(kind), planetWorker()]);
+        const tooOld = !readyWorker || typeof canvas.transferControlToOffscreen !== "function";
+        if (removed || tooOld) {
+          return;
         }
-        // The grey placeholder (see the CSS) shows until this is set.
+        const handedOver = canvas.transferControlToOffscreen();
+        worker = readyWorker;
+        tellWorker(worker, { type: "add", id, canvas: handedOver, map, kind, turning: shouldTurn() }, [handedOver]);
+        // The CSS swaps the plain shaded ball for the real picture when it sees this.
+        // SpaceSimulation also checks it before tearing a planet apart.
         canvas.dataset.ready = "true";
-        startOrStop();
       } catch {
-        if (!disposed) { canvas.dataset.ready = "error"; loadStarted = false; }
+        // The download failed. Try again the next time the planet scrolls into view.
+        loadStarted = false;
       }
-    };
+    }
 
-    const observer = new IntersectionObserver(([entry]) => {
+    // The browser calls this whenever the planet scrolls into or out of view.
+    const watcher = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       if (onScreen && !loadStarted) {
         loadStarted = true;
-        load();
+        load(picture);
       }
-      startOrStop();
+      updateWorker();
     });
-    observer.observe(canvas);
-    reducedMotion.addEventListener("change", startOrStop);
-    document.addEventListener("visibilitychange", startOrStop);
+    watcher.observe(picture);
+    wantsLessMotion.addEventListener("change", updateWorker);
+    document.addEventListener("visibilitychange", updateWorker);
+
+    // React calls this when the planet leaves the page.
     return () => {
-      disposed = true;
-      worker?.postMessage({ type: "dispose", id });
-      cancelAnimationFrame(request);
-      observer.disconnect();
-      reducedMotion.removeEventListener("change", startOrStop);
-      document.removeEventListener("visibilitychange", startOrStop);
+      removed = true;
+      if (worker) {
+        tellWorker(worker, { type: "remove", id });
+      }
+      watcher.disconnect();
+      wantsLessMotion.removeEventListener("change", updateWorker);
+      document.removeEventListener("visibilitychange", updateWorker);
     };
   }, [kind]);
 
@@ -168,11 +199,12 @@ export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?:
       data-planet={fixed ? undefined : kind}
       aria-hidden="true"
     >
-      {/* The globe's canvas comes first: SpaceSimulation copies the first canvas when it tears a planet apart. */}
       <span className={styles.globe}>
-        <canvas key={kind} ref={canvasRef} width={PLANET_SIZE} height={PLANET_SIZE} />
+        {/* SpaceSimulation finds this picture by its data-planet-picture label
+            and copies it when it tears the planet apart. */}
+        <canvas key={kind} ref={pictureRef} width={PLANET_SIZE} height={PLANET_SIZE} data-planet-picture />
       </span>
-      {ringed && (
+      {hasRings && (
         <>
           <canvas ref={ringsBackRef} className={`${styles.rings} ${styles.ringsBack}`} width={RING_WIDTH} height={RING_HEIGHT} />
           <canvas ref={ringsFrontRef} className={styles.rings} width={RING_WIDTH} height={RING_HEIGHT} />

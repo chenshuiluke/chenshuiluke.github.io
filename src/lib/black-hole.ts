@@ -1,414 +1,238 @@
-import type { GravityBody } from "./gravity";
+// The black hole's rules: what it pulls on, what it swallows, how it
+// stretches things that come near, and how it bends the light of what is
+// behind it.
+//
+// This file only does sums. Drawing the hole is in black-hole-art.ts, and
+// moving it round the screen is in
+// src/components/SpaceSimulation/move-black-hole.ts.
+//
+// In this file, top to bottom:
+//   1. The hole and its size       BlackHole, growBlackHole, shrinkBlackHole
+//   2. Pulling things in           pullTowardHole, passedThroughHole
+//   3. Stretching nearby things    stretchNearHole
+//   4. Bending light               holeOnScreen, whereLightCameFrom, bendStar
+//
+// None of this is real physics except the light-bending formula. The numbers
+// are chosen to look good.
+import { easeInOut, keepBetween } from "./pixel-art";
+import type { Body } from "./gravity";
 
-// Position in page pixels. Anything that comes within `radius` is swallowed.
-export type BlackHole = { x: number; y: number; radius: number };
-export const START_RADIUS = 9;
-export const MAX_RADIUS = 26;
-// The hole's pull is written for this radius and scaled for others.
-const REFERENCE_RADIUS = 18;
+// ---- 1. The hole and its size ----
 
-// The hole is painted on its own small canvas, shown at 2 screen pixels per art pixel.
-export const HOLE_PIXEL = 2;
-export const HOLE_WIDTH = 192;
-export const HOLE_HEIGHT = 136;
-// How big the dark shadow is painted, in art pixels, for a hole of a given radius.
-export const shadowRadius = (radius: number) => radius * 0.65;
-// The disk around the hole is tilted: it rises to the right. These turn a
-// point into the disk's own frame (`along` its length, `across` its width).
-const TILT_COS = 0.94, TILT_SIN = 0.342;
-const DISK_LENGTH = 3.6, DISK_WIDTH = 0.8; // Half-sizes, in shadow radii.
+export type BlackHole = {
+  x: number; // Where it is, in pixels from the left of the page...
+  y: number; // ...and from the top of the page.
+  // Anything that comes within this many pixels of the centre is swallowed.
+  // The hole is drawn bigger than this: see shadowSizeFor in black-hole-art.ts.
+  radius: number;
+};
 
-// ---- Bending light ----
+export const START_RADIUS = 9; // pixels
+const LARGEST_RADIUS = 26; // pixels
+const SMALLEST_RADIUS = 4; // pixels
+const SMALLEST_GROWTH = 1.2; // Even a spark of a meal grows the hole by this many pixels.
+const GROWTH_PER_MASS = 0.55;
+const SHRINK_PER_MISSILE = 0.92; // A missile hit leaves the hole 92% of its size.
 
-// Where the hole is on screen right now. SpaceSimulation writes it every frame
-// and the sky reads it, so that everything behind the hole is distorted.
-//   shadow  radius of the dark centre, in screen pixels
-//   ring    radius at which light from directly behind the hole appears
-// Both are zero while the simulation is paused.
-export const holeOnScreen = { x: 0, y: 0, shadow: 0, ring: 0 };
-
-// Beyond this distance the sky is left alone.
-export const lensReach = () => Math.min(holeOnScreen.ring * 4.5, 190);
-
-// 1 near the hole, easing to 0 at lensReach, so the distortion has no visible edge.
-function lensStrength(distance: number) {
-  const start = holeOnScreen.ring * 1.2;
-  const t = Math.max(0, Math.min(1, (distance - start) / (lensReach() - start)));
-  return 1 - t * t * (3 - 2 * t);
-}
-
-// Light that we see `seen` pixels from the hole really set out this far from
-// it. A negative answer means it came from the far side and was bent all the
-// way round. This is the standard formula for light passing a point mass.
-export function lightCameFrom(seen: number) {
-  return seen - holeOnScreen.ring ** 2 / seen * lensStrength(seen);
-}
-
-// The same thing the other way round, for a single star really at (x, y):
-// where it appears, how much it is smeared around the hole (`stretch`, 1 = not
-// at all, in the direction `aroundX/aroundY`), and where its faint second
-// image appears on the opposite side of the hole (`mirror` is that image's brightness).
-export function bendAroundHole(x: number, y: number) {
-  const { ring } = holeOnScreen;
-  const dx = x - holeOnScreen.x, dy = y - holeOnScreen.y;
-  const distance = Math.hypot(dx, dy) || 1;
-  if (ring === 0 || distance > lensReach()) return { x, y, stretch: 1, aroundX: 0, aroundY: 0, mirror: 0, mirrorX: 0, mirrorY: 0 };
-  const bent = (distance + Math.sqrt(distance * distance + 4 * ring * ring)) / 2;
-  const seen = distance + (bent - distance) * lensStrength(distance);
-  const behind = bent - distance; // How far the second image sits from the hole, on the other side.
-  return {
-    x: holeOnScreen.x + dx / distance * seen,
-    y: holeOnScreen.y + dy / distance * seen,
-    stretch: seen / distance,
-    aroundX: -dy / distance,
-    aroundY: dx / distance,
-    mirror: distance < ring * 2.5 ? 0.5 * (1 - distance / (ring * 2.5)) : 0,
-    mirrorX: holeOnScreen.x - dx / distance * behind,
-    mirrorY: holeOnScreen.y - dy / distance * behind,
-  };
-}
-
-// How far a word at (x, y) leans toward the hole, and how much it swells.
-export function textBulge(hole: BlackHole, x: number, y: number) {
-  const dx = hole.x - x, dy = hole.y - y, distance = Math.hypot(dx, dy);
-  const amount = Math.max(0, 1 - distance / 240) ** 2;
-  return { x: dx / (distance + 40) * amount * 7, y: dy / (distance + 40) * amount * 7, scale: 1 + amount * .055 };
-}
-
-// ---- Pulling things in ----
-
-// Swallowing something makes the hole bigger; heavier things more so.
+// Swallowing something makes the hole bigger. Heavier things make it grow more.
 export function growBlackHole(hole: BlackHole, mass: number) {
-  hole.radius = Math.min(MAX_RADIUS, hole.radius + Math.max(1.2, Math.cbrt(Math.max(0, mass)) * .55));
+  // The cube root makes growth level off: something eight times as heavy only grows it twice as much.
+  const growth = Math.max(SMALLEST_GROWTH, Math.cbrt(Math.max(0, mass)) * GROWTH_PER_MASS);
+  hole.radius = Math.min(LARGEST_RADIUS, hole.radius + growth);
 }
 
-// Local artistic gravity: flybys retain momentum; capture requires a close approach.
-// This is a visual interaction, not a relativistic black-hole solver.
-export function pullIntoHole(body: GravityBody, hole: BlackHole, dt: number) {
-  const dx = hole.x - body.x, dy = hole.y - body.y;
-  const distance = Math.hypot(dx, dy);
-  const falloff = Math.max(0, 1 - distance / (320 + hole.radius * 4));
-  if (falloff === 0) return;
-  const force = 60_000_000 * falloff * hole.radius / REFERENCE_RADIUS / (distance * distance + 40 ** 2) ** 1.5;
-  const drag = Math.exp(-Math.max(0, 1 - distance / 120) * 1.8 * dt);
-  body.vx = (body.vx + dx * force * dt) * drag;
-  body.vy = (body.vy + dy * force * dt) * drag;
-  const speed = Math.hypot(body.vx, body.vy);
-  if (speed > 1500) { body.vx *= 1500 / speed; body.vy *= 1500 / speed; }
+// A UFO's missile hitting the hole makes it a little smaller.
+export function shrinkBlackHole(hole: BlackHole) {
+  hole.radius = Math.max(SMALLEST_RADIUS, hole.radius * SHRINK_PER_MISSILE);
 }
 
-// True if the body's straight path from (x, y) to where it is now passed inside
-// the hole. Checking the whole path stops fast objects jumping clean over it.
-export function crossedHorizon(x: number, y: number, body: GravityBody, hole: BlackHole) {
-  const dx = body.x - x, dy = body.y - y;
-  const length = dx * dx + dy * dy;
-  const t = length ? Math.max(0, Math.min(1, ((hole.x - x) * dx + (hole.y - y) * dy) / length)) : 0;
-  return Math.hypot(x + dx * t - hole.x, y + dy * t - hole.y) < hole.radius;
+// ---- 2. Pulling things in ----
+
+const PULL_STRENGTH = 60_000_000; // Bigger means a harder pull.
+const PULL_REACH = 320; // Beyond this many pixels (plus a little for a bigger hole) there is no pull at all.
+const PULL_REACH_PER_RADIUS = 4;
+// The pull strength above is right for a hole of this radius. Bigger holes pull harder, in proportion.
+const USUAL_RADIUS = 18; // pixels
+// The pull is worked out as if nothing were ever closer than this, so it cannot become enormous.
+const CLOSEST_DISTANCE = 40; // pixels
+// Close to the hole, things are also slowed down, as if moving through syrup.
+// That is what lets the hole catch something instead of slinging it past.
+const SYRUP_REACH = 120; // pixels
+const SYRUP_STRENGTH = 1.8;
+const TOP_SPEED = 1500; // Nothing the hole pulls goes faster than this, in pixels per second.
+
+// Changes a body's speed as the hole pulls on it for `seconds`.
+// It does not move the body: whoever calls this does that.
+export function pullTowardHole(body: Body, hole: BlackHole, seconds: number) {
+  const gapX = hole.x - body.x;
+  const gapY = hole.y - body.y;
+  const distance = Math.hypot(gapX, gapY);
+  // 1 at the hole, fading steadily to 0 at the edge of its reach.
+  const reach = PULL_REACH + hole.radius * PULL_REACH_PER_RADIUS;
+  const nearness = Math.max(0, 1 - distance / reach);
+  if (nearness === 0) {
+    return;
+  }
+  const sizeBoost = hole.radius / USUAL_RADIUS;
+  // The same shape of formula as ordinary gravity: see pullOnEachBody in gravity.ts.
+  const strength = PULL_STRENGTH * nearness * sizeBoost / (distance * distance + CLOSEST_DISTANCE ** 2) ** 1.5;
+  // 1 means no slowing. Closer to the hole it drops below 1, and the speed is multiplied by it.
+  const depthInSyrup = Math.max(0, 1 - distance / SYRUP_REACH);
+  const slowing = Math.exp(-depthInSyrup * SYRUP_STRENGTH * seconds);
+  body.speedX = (body.speedX + gapX * strength * seconds) * slowing;
+  body.speedY = (body.speedY + gapY * strength * seconds) * slowing;
+
+  const speed = Math.hypot(body.speedX, body.speedY);
+  if (speed > TOP_SPEED) {
+    body.speedX *= TOP_SPEED / speed;
+    body.speedY *= TOP_SPEED / speed;
+  }
 }
 
-// How the hole distorts a nearby body: `amount` runs from 0 (untouched) to 1
-// (at the horizon). The body is stretched along `angle` and squeezed across it.
-export function tidalShape(body: GravityBody, hole: BlackHole, bodyRadius = 0) {
-  const dx = hole.x - body.x, dy = hole.y - body.y;
-  const distance = Math.max(0, Math.hypot(dx, dy) - bodyRadius);
-  const amount = Math.max(0, 1 - Math.max(0, distance - hole.radius) / (65 + hole.radius * 2));
+// Has the body just fallen into the hole? Give the place it was a moment ago
+// (fromX, fromY); the body itself holds where it is now.
+//
+// Checking only where it is now would miss a fast body that jumped clean over
+// the hole between one moment and the next. So this finds the point on the
+// straight line between the two places that passes nearest the hole, and
+// checks that point instead.
+export function passedThroughHole(fromX: number, fromY: number, body: Body, hole: BlackHole) {
+  const stepX = body.x - fromX;
+  const stepY = body.y - fromY;
+  const stepLengthSquared = stepX * stepX + stepY * stepY;
+  // How far along the step the nearest point is: 0 at the start, 1 at the end.
+  let nearestAlong = 0;
+  if (stepLengthSquared > 0) {
+    const along = ((hole.x - fromX) * stepX + (hole.y - fromY) * stepY) / stepLengthSquared;
+    nearestAlong = keepBetween(along, 0, 1);
+  }
+  const nearestX = fromX + stepX * nearestAlong;
+  const nearestY = fromY + stepY * nearestAlong;
+  return Math.hypot(nearestX - hole.x, nearestY - hole.y) < hole.radius;
+}
+
+// ---- 3. Stretching nearby things ----
+
+// The hole starts to stretch things this many pixels from its edge (plus a little for a bigger hole).
+const STRETCH_REACH = 65;
+const STRETCH_REACH_PER_RADIUS = 2;
+
+// How the hole pulls a nearby thing out of shape. The side nearer the hole is
+// pulled harder than the far side, so the thing is stretched into a streak
+// pointing at the hole. (Astronomers call it "spaghettification".)
+//
+// `bodyRadius` is how big the thing is, so that its near edge is what counts.
+// The answer:
+//   amount        0 for untouched, rising to 1 at the hole's edge
+//   angleDegrees  the direction of the hole, to stretch along
+//   stretch       how many times longer it is along that direction (1 = unchanged)
+//   squeeze       how many times thinner it is across it (1 = unchanged)
+//   opacity       1 for solid, fading toward 0 as it reaches the hole
+export function stretchNearHole(body: Body, hole: BlackHole, bodyRadius: number) {
+  const gapX = hole.x - body.x;
+  const gapY = hole.y - body.y;
+  const edgeToCentre = Math.max(0, Math.hypot(gapX, gapY) - bodyRadius);
+  const edgeToEdge = Math.max(0, edgeToCentre - hole.radius);
+  const reach = STRETCH_REACH + hole.radius * STRETCH_REACH_PER_RADIUS;
+  const amount = Math.max(0, 1 - edgeToEdge / reach);
   return {
     amount,
-    angle: Math.atan2(dy, dx) * 180 / Math.PI,
+    angleDegrees: Math.atan2(gapY, gapX) * 180 / Math.PI,
+    // Raising `amount` to a power keeps the effect slight until the thing is close.
     stretch: 1 + 5 * amount ** 3,
     squeeze: 1 / (1 + 5 * amount ** 2),
-    opacity: 1 - amount * Math.max(0, 1 - distance / 65),
+    opacity: 1 - amount * Math.max(0, 1 - edgeToCentre / STRETCH_REACH),
   };
 }
 
-// Put a swallowed planet just outside a random edge of the screen, drifting back in.
-export function respawnPlanet(body: GravityBody, width: number, height: number, cameraY: number, random = Math.random) {
-  const edge = Math.floor(random() * 4);
-  body.x = edge === 1 ? width + 140 : edge === 3 ? -140 : width * random();
-  body.y = cameraY + (edge === 0 ? -140 : edge === 2 ? height + 140 : height * random());
-  const angle = Math.atan2(cameraY + height / 2 - body.y, width / 2 - body.x);
-  body.vx = Math.cos(angle) * 65;
-  body.vy = Math.sin(angle) * 65;
-}
+// ---- 4. Bending light ----
+//
+// A black hole's gravity bends light that passes it. So when we look past
+// one, everything behind it appears pushed outward, away from the hole, and
+// smeared into arcs round it. Something exactly behind the hole appears as a
+// ring of light: that ring's size is `ringRadius` below.
+//
+// Two files draw things behind the hole: pixel-sky.ts (the clouds) and
+// Sky.tsx (the stars). Both use the functions here so they bend alike.
 
-// ---- Missiles (fired by the UFOs) ----
-
-export type AntimatterMissile = { body: GravityBody; age: number; hit: boolean };
-
-// Missiles are powered projectiles, not gravity sources or edible mass.
-// Returns true on the step a missile hits the hole, which shrinks it.
-export function stepAntimatter(missile: AntimatterMissile, hole: BlackHole, dt: number) {
-  missile.age += dt;
-  if (missile.hit) return false;
-  const { body } = missile;
-  const { x, y } = body;
-  const heading = Math.atan2(body.vy, body.vx);
-  const aim = Math.atan2(hole.y - y, hole.x - x) - heading;
-  const error = Math.atan2(Math.sin(aim), Math.cos(aim));
-  // Brief, forward-facing guidance with a 60-degree/second turn limit.
-  // A sharp dodge or overshoot leaves a ballistic projectile, not a U-turn.
-  if (missile.age < 1 && Math.abs(error) < Math.PI / 3) {
-    const turn = Math.max(-Math.PI / 3 * dt, Math.min(Math.PI / 3 * dt, error));
-    const speed = Math.min(800, Math.hypot(body.vx, body.vy) + 400 * dt);
-    body.vx = Math.cos(heading + turn) * speed;
-    body.vy = Math.sin(heading + turn) * speed;
-  }
-  pullIntoHole(body, hole, dt);
-  body.x += body.vx * dt;
-  body.y += body.vy * dt;
-  if (!crossedHorizon(x, y, body, hole)) return false;
-  hole.radius = Math.max(4, hole.radius * .92);
-  missile.hit = true;
-  missile.age = 0;
-  body.x = hole.x; body.y = hole.y;
-  return true;
-}
-
-// ---- Torn planets ----
-
-// A torn planet: its picture cut into slices along the line to the hole.
-// Each slice falls separately and is drawn stretched between its neighbours.
-export type TidalStream = {
-  fragments: (GravityBody & { swallowed: boolean; accreted?: boolean })[];
-  diameter: number;
-  age: number;
-  angle: number;
+// Where the hole is on the screen right now, in pixels from the screen's top left.
+// SpaceSimulation writes this every frame (see draw-black-hole.ts); the sky reads it.
+export const holeOnScreen = {
+  x: 0,
+  y: 0,
+  shadowRadius: 0, // The size of the dark centre, in screen pixels.
+  // Light from straight behind the hole appears in a ring this far out.
+  // Zero while the animation is paused, which means "bend nothing".
+  ringRadius: 0,
 };
 
-export function createTidalStream(body: GravityBody, hole: BlackHole, diameter: number): TidalStream {
-  const angle = Math.atan2(hole.y - body.y, hole.x - body.x);
-  const distance = Math.hypot(hole.x - body.x, hole.y - body.y);
-  return { diameter, age: 0, angle, fragments: Array.from({ length: 16 }, (_, i) => {
-    const offset = ((i + .5) / 16 - .5) * diameter;
-    return { x: body.x + Math.cos(angle) * offset, y: body.y + Math.sin(angle) * offset,
-      vx: body.vx, vy: body.vy, mass: 0, swallowed: offset >= distance - hole.radius };
-  }) };
+const LONGEST_BENDING_REACH = 190; // pixels
+
+// Further than this many pixels from the hole, nothing is bent.
+export function bendingReach() {
+  return Math.min(holeOnScreen.ringRadius * 4.5, LONGEST_BENDING_REACH);
 }
 
-export function stepTidalStream(stream: TidalStream, hole: BlackHole, dt: number) {
-  stream.age += dt;
-  for (const fragment of stream.fragments) {
-    if (fragment.swallowed) continue;
-    const { x, y } = fragment;
-    pullIntoHole(fragment, hole, dt);
-    fragment.x += fragment.vx * dt;
-    fragment.y += fragment.vy * dt;
-    fragment.swallowed = crossedHorizon(x, y, fragment, hole);
-  }
+// How much of the true bending to apply `distance` pixels from the hole:
+// all of it (1) near the hole, easing to none (0) at bendingReach. Real
+// bending never quite stops, but fading it out means there is no visible edge
+// where the bent sky meets the unbent sky.
+function bendingStrength(distance: number) {
+  const fullStrengthUntil = holeOnScreen.ringRadius * 1.2;
+  const progress = (distance - fullStrengthUntil) / (bendingReach() - fullStrengthUntil);
+  return 1 - easeInOut(progress);
 }
 
-// Join living slices at their midpoints, then taper small texture segments along
-// that centerline. A swallowed neighbor ends at the hole, never its stale position.
-export function drawTidalStream(context: CanvasRenderingContext2D, image: HTMLCanvasElement, stream: TidalStream, hole: BlackHole) {
-  const { fragments, diameter, age } = stream;
-  const baseWidth = diameter / fragments.length;
-  context.save();
-  context.imageSmoothingEnabled = false;
-  fragments.forEach((fragment, i) => {
-    if (fragment.swallowed) return;
-    const previous = fragments[i - 1], next = fragments[i + 1];
-    const forward = next && !next.swallowed ? Math.atan2(next.y - fragment.y, next.x - fragment.x)
-      : Math.atan2(hole.y - fragment.y, hole.x - fragment.x);
-    const leftX = previous && !previous.swallowed ? (previous.x + fragment.x) / 2 : fragment.x - Math.cos(forward) * baseWidth / 2;
-    const leftY = previous && !previous.swallowed ? (previous.y + fragment.y) / 2 : fragment.y - Math.sin(forward) * baseWidth / 2;
-    let rightX = next && !next.swallowed ? (next.x + fragment.x) / 2 : fragment.x + Math.cos(forward) * baseWidth / 2;
-    let rightY = next && !next.swallowed ? (next.y + fragment.y) / 2 : fragment.y + Math.sin(forward) * baseWidth / 2;
-    if (next?.swallowed) { rightX = hole.x; rightY = hole.y; }
-    const dx = rightX - leftX, dy = rightY - leftY, length = Math.hypot(dx, dy);
-    // Don't bridge widely separated debris with giant bars of stretched terrain.
-    if (length < .1 || length > baseWidth * 6) return;
-    const stretch = Math.max(1, length / baseWidth);
-    for (let part = 0; part < 4; part++) {
-      const t = (part + .5) / 4;
-      const x = leftX + dx * t, y = leftY + dy * t;
-      const distance = Math.hypot(x - hole.x, y - hole.y);
-      const clearance = distance - hole.radius;
-      if (clearance <= 0) continue;
-      // Slices narrow and fade as they approach the horizon.
-      const taper = Math.min(1, clearance / Math.max(30, diameter * .65));
-      const height = diameter / stretch * taper;
-      const fade = Math.min(1, clearance / 12);
-      context.save();
-      context.globalAlpha = Math.max(0, Math.min(1, (4 - age) * 2)) * fade;
-      context.translate(Math.round(x), Math.round(y));
-      context.rotate(Math.atan2(dy, dx));
-      context.drawImage(image, (i + part / 4) * image.width / fragments.length, 0, image.width / fragments.length / 4, image.height,
-        -length / 8 - .35, -height / 2, length / 4 + .7, height);
-      context.restore();
-    }
-  });
-  context.restore();
+// We see some light `seenDistance` pixels from the hole. How far from the
+// hole was the thing that sent it? Always nearer than it looks.
+//
+// A negative answer means the thing is on the far side of the hole: its light
+// was bent all the way round.
+//
+// The formula is the real one for light passing a single heavy object:
+//     true distance = seen distance - (ring radius squared / seen distance)
+// For example, with a ring radius of 20: light seen 40 pixels out really came
+// from 40 - 400/40 = 30 pixels out. Light seen exactly on the ring (20) came
+// from 20 - 400/20 = 0: dead centre behind the hole.
+export function whereLightCameFrom(seenDistance: number) {
+  const bend = holeOnScreen.ringRadius ** 2 / seenDistance;
+  return seenDistance - bend * bendingStrength(seenDistance);
 }
 
-// ---- Painting the hole itself ----
-// Everything below draws on the hole's own canvas. `shadow` is the radius of
-// the dark centre in art pixels; every other size follows from it, so the
-// picture stays sharp as the hole grows instead of being stretched.
-
-// Coldest to hottest.
-const HEAT = [[37, 24, 65], [79, 37, 100], [135, 47, 110], [197, 60, 77], [237, 87, 52], [255, 144, 56], [255, 195, 94], [255, 226, 157], [255, 250, 223]];
-const hottest = HEAT.length - 1;
-
-// `phase` runs 0 to 1 over one loop of the disk's swirling.
-// `flare` is how brightly the disk is flaring after a meal: 1 at the moment
-// the hole swallows a planet, fading to 0 about a second later. The flare
-// follows the disk: it heats up, a bright wave runs inward along it, and a
-// streak of light shoots out along its length.
-export function paintBlackHole(pixels: Uint8ClampedArray, shadow: number, phase: number, flare = 0) {
-  pixels.fill(0);
-  const centreX = HOLE_WIDTH / 2, centreY = HOLE_HEIGHT / 2;
-  const length = shadow * DISK_LENGTH, width = shadow * DISK_WIDTH;
-  // Only the part of the canvas the picture can reach is visited.
-  const streak = length * (1 + flare * 0.85); // How far the flare's streak reaches along the disk.
-  const spanX = Math.min(centreX, Math.ceil(streak + 5)), spanY = Math.min(centreY, Math.ceil(shadow * 3.3 + 5));
-  for (let y = centreY - spanY; y < centreY + spanY; y++) {
-    for (let x = centreX - spanX; x < centreX + spanX; x++) {
-      const px = x + 0.5 - centreX, py = y + 0.5 - centreY;
-      const along = px * TILT_COS - py * TILT_SIN, across = px * TILT_SIN + py * TILT_COS;
-      const distance = Math.hypot(px, py);
-      const checker = (x & 1) ^ (y & 1);
-      // The side of the disk turning toward us looks brighter than the side turning away.
-      const approaching = along < 0;
-      let heat = -1, alpha = 255;
-
-      // A faint dithered glow around everything.
-      if (distance < shadow * (2.7 + flare * 0.5) && (x + y) % 3 === 0) { heat = flare > 0.5 ? 2 : 1; alpha = 96 + flare * 80; }
-
-      // Light from the far side of the disk, bent up over the top of the
-      // shadow and, more thinly, under the bottom.
-      const bentReach = shadow * (py < 0 ? 1.74 : 1.3) - Math.abs(px) * 0.1;
-      if (distance < bentReach) {
-        const out = (distance - shadow) / (bentReach - shadow);
-        const swirl = Math.sin(Math.atan2(py, px) * 5 + phase * Math.PI * 2 + out * 6);
-        heat = Math.max(1, Math.min(hottest, Math.round(7.4 - out * 5.6 + swirl * 0.8 + checker * 0.8 + (approaching ? 0.8 : -0.4) + flare * 2)));
-        alpha = out > 0.82 ? 150 : 255;
-      }
-
-      // The shadow, with a thin ring of light hugging its edge.
-      const inShadow = distance < shadow;
-      if (!inShadow && distance < shadow + 1.1) { heat = approaching ? hottest : hottest - 1; alpha = 255; }
-
-      // The near side of the disk, crossing in front of the shadow.
-      const ring = Math.hypot(along / length, across / width); // 1 at the disk's outer edge.
-      const inFront = across > shadow * 0.16 || distance > shadow * 1.18;
-      const onDisk = ring > 0.3 && ring < 1 && inFront;
-      if (onDisk) {
-        const angle = Math.atan2(across / width, along / length);
-        const bands = Math.sin(angle * 6 - phase * Math.PI * 2 + ring * 38);
-        const flecks = Math.sin(angle * 23 + ring * 71 - phase * Math.PI * 4);
-        // While flaring, a bright wave starts at the disk's outer edge and runs inward.
-        const wave = flare > 0 ? Math.max(0, 1 - Math.abs(ring - flare) / 0.14) * 3 : 0;
-        heat = Math.max(0, Math.min(hottest, Math.floor(2 + (1 - ring) * 5.4 + bands * 1.5 + flecks * 0.8 + checker * 0.7 + (approaching ? 1.2 : -0.3) + flare * 2 + wave)));
-        alpha = ring > 0.94 ? 150 : 255;
-      }
-
-      const offset = (y * HOLE_WIDTH + x) * 4;
-      if (inShadow && !onDisk) {
-        pixels[offset] = 2; pixels[offset + 1] = 2; pixels[offset + 2] = 9; pixels[offset + 3] = 255;
-      } else if (heat >= 0) {
-        pixels[offset] = HEAT[heat][0]; pixels[offset + 1] = HEAT[heat][1]; pixels[offset + 2] = HEAT[heat][2]; pixels[offset + 3] = alpha;
-      }
-    }
+// The same thing the other way round, for one star. Give the star's true
+// place on screen; get back where it appears, and how.
+//   x, y              where it appears
+//   stretch           how many times it is smeared out round the hole (1 = not at all)
+//   aroundX, aroundY  the direction of the smear: an arrow one pixel long, pointing round the hole
+//   ghostBrightness   bent light also makes a faint second picture of the star on the
+//   ghostX, ghostY    opposite side of the hole. This is its brightness (0 = none) and place.
+export function bendStar(x: number, y: number) {
+  const ringRadius = holeOnScreen.ringRadius;
+  const gapX = x - holeOnScreen.x;
+  const gapY = y - holeOnScreen.y;
+  const distance = Math.hypot(gapX, gapY) || 1;
+  if (ringRadius === 0 || distance > bendingReach()) {
+    return { x, y, stretch: 1, aroundX: 0, aroundY: 0, ghostBrightness: 0, ghostX: 0, ghostY: 0 };
   }
-  // The flare's streak: a thin line of light along the disk, in front of the
-  // shadow, two pixels thick near the hole and fading toward its tips.
-  if (flare > 0.05) {
-    for (let along = -Math.floor(streak); along <= streak; along++) {
-      const fade = flare * (1 - Math.abs(along) / streak) ** 0.7;
-      for (let row = 0; row < (Math.abs(along) < length * 0.5 ? 2 : 1); row++) {
-        const across = shadow * 0.3 + row;
-        const x = Math.round(centreX + along * TILT_COS + across * TILT_SIN);
-        const y = Math.round(centreY - along * TILT_SIN + across * TILT_COS);
-        if (x < 0 || y < 0 || x >= HOLE_WIDTH || y >= HOLE_HEIGHT) continue;
-        pixels.set([...HEAT[fade > 0.45 ? hottest : hottest - 1], Math.round(255 * Math.min(1, fade * 1.6))], (y * HOLE_WIDTH + x) * 4);
-      }
-    }
-  }
-
-  // Loose embers circling just outside the disk.
-  for (let i = 0; i < 14; i++) {
-    const angle = i * Math.PI * 2 / 14 + phase * Math.PI * 2;
-    const along = Math.cos(angle) * (length + i % 3 * 2), across = Math.sin(angle) * width * 1.25;
-    const x = Math.round(centreX + along * TILT_COS + across * TILT_SIN);
-    const y = Math.round(centreY - along * TILT_SIN + across * TILT_COS);
-    if (x < 0 || y < 0 || x >= HOLE_WIDTH || y >= HOLE_HEIGHT) continue;
-    pixels.set([...HEAT[i % 3 ? 5 : hottest], 220], (y * HOLE_WIDTH + x) * 4);
-  }
-}
-
-// A strip of something the hole swallowed, circling in the ring around it.
-export type AccretionShard = {
-  image: HTMLCanvasElement;
-  column: number;
-  columns: number;
-  born: number;
-  angle: number;
-};
-
-export function feedAccretion(disk: AccretionShard[], image: HTMLCanvasElement, column: number, columns: number, born: number, angle: number) {
-  if (disk.length >= 32) disk.shift();
-  disk.push({ image, column, columns, born, angle });
-}
-
-// Swallowed strips spiral inward along the disk over five seconds, heating up
-// and fading; on the far side they pass behind the shadow.
-export function drawAccretion(context: CanvasRenderingContext2D, disk: AccretionShard[], seconds: number, shadow: number) {
-  context.save();
-  context.imageSmoothingEnabled = false;
-  for (const shard of disk) {
-    const age = seconds - shard.born;
-    if (age < 0 || age >= 5) continue;
-    const heat = age / 5;
-    const fade = Math.min(1, age * 8, (5 - age) * .8);
-    const radius = shadow * (3.3 - heat * 1.4) + (shard.column % 4 - 1.5) * .7;
-    const orbit = shard.angle + shard.column * .17 + age * (2.5 + shard.column % 3 * .2) + age * age * .15;
-    for (let part = 0; part < 3; part++) {
-      const angle = orbit - part * (.07 + heat * .15);
-      const along = Math.cos(angle) * radius, across = Math.sin(angle) * radius * DISK_WIDTH / DISK_LENGTH;
-      const px = along * TILT_COS + across * TILT_SIN, py = -along * TILT_SIN + across * TILT_COS;
-      // Leave room for the whole pixel patch, not just its center, behind the core.
-      if (across <= shadow * 0.18 && Math.hypot(px, py) < shadow * 1.45) continue;
-      const x = Math.round(HOLE_WIDTH / 2 + px), y = Math.round(HOLE_HEIGHT / 2 + py);
-      const alpha = fade * (1 - part * .22);
-      context.globalAlpha = alpha;
-      context.drawImage(shard.image, shard.column * shard.image.width / shard.columns,
-        shard.image.height * (.2 + part * .2), shard.image.width / shard.columns, shard.image.height * .2,
-        x - 2, y - 1, 4, 2);
-      context.globalAlpha = alpha * heat * .75;
-      context.fillStyle = heat < .6 ? "#ffb35c" : "#fff0c4";
-      context.fillRect(x - 2, y - 1, 4, 2);
-    }
-  }
-  context.restore();
-}
-
-// A missile hit: for under a second, shards fly off the disk and cracks of
-// light cut across the shadow. `age` is seconds since the hit.
-export function drawBlackHoleDamage(context: CanvasRenderingContext2D, age: number, shadow: number) {
-  if (age < 0 || age >= .7) return;
-  const fade = 1 - age / .7;
-  const centreX = HOLE_WIDTH / 2, centreY = HOLE_HEIGHT / 2;
-  const unit = shadow / 11; // The cracks were drawn for a shadow 11 pixels across; scale them to this one.
-  const at = (x: number, y: number, w: number, h: number) =>
-    context.fillRect(Math.round(centreX + x * unit), Math.round(centreY + y * unit), Math.max(1, Math.round(w * unit)), Math.max(1, Math.round(h * unit)));
-  context.save();
-  context.globalAlpha = fade;
-  for (let i = 0; i < 24; i++) {
-    const angle = i * Math.PI / 12 + age * 2;
-    const radius = i % 3 ? 13 + age * 9 : 18 + age * 22;
-    context.fillStyle = i % 2 ? "#99f4ff" : "#d18bff";
-    at(Math.cos(angle) * radius, Math.sin(angle) * radius * .8, i % 3 ? 2 : 3, 2);
-  }
-  context.globalAlpha = fade * fade;
-  context.fillStyle = age < .12 ? "#f1ffff" : "#b2a1ff";
-  for (let i = 0; i < 7; i++) {
-    at(-5 + (i % 3) * 2, -10 + i * 3, 3, 4);
-    if (i > 2 && i < 6) at(-2 + i, -7 + i * 2, 4, 2);
-  }
-  // Dark gaps make the normally continuous disk appear broken on impact.
-  context.globalAlpha = fade * .85;
-  context.fillStyle = "#090816";
-  at(-30, 6, 5, 3);
-  at(18, -10, 7, 3);
-  context.restore();
+  // whereLightCameFrom's formula, solved for the seen distance instead of the true one.
+  const fullyBent = (distance + Math.sqrt(distance * distance + 4 * ringRadius * ringRadius)) / 2;
+  const seenDistance = distance + (fullyBent - distance) * bendingStrength(distance);
+  // The ghost sits this far from the hole, on the other side.
+  const ghostDistance = fullyBent - distance;
+  // An arrow one pixel long pointing from the hole to the star.
+  const outwardX = gapX / distance;
+  const outwardY = gapY / distance;
+  // The ghost is only bright for stars almost directly behind the hole.
+  const GHOST_REACH = ringRadius * 2.5;
+  const ghostBrightness = distance < GHOST_REACH ? 0.5 * (1 - distance / GHOST_REACH) : 0;
+  return {
+    x: holeOnScreen.x + outwardX * seenDistance,
+    y: holeOnScreen.y + outwardY * seenDistance,
+    stretch: seenDistance / distance,
+    aroundX: -outwardY,
+    aroundY: outwardX,
+    ghostBrightness,
+    ghostX: holeOnScreen.x - outwardX * ghostDistance,
+    ghostY: holeOnScreen.y - outwardY * ghostDistance,
+  };
 }

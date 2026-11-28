@@ -6,7 +6,7 @@
   animation: avatarFloat 8s ease-in-out infinite alternate;
 }
 
-/* Mirrors and leans in a few quick steps, like a sprite changing frames.
+/* He flips and leans in a few quick jumps instead of smoothly, the way an old video-game character moves.
    He leans from the waist, which is at the bottom of the drawing. */
 .pose {
   position: relative;

@@ -80,11 +80,12 @@ export function drawBlackHole(world: World) {
     piecesStep = Math.floor(world.now * PIECE_STEPS_PER_SECOND);
   }
 
-  const nothingChanged = pictureStep === world.paintedSwirlStep
-    && size === world.paintedSize
-    && hitStep === world.paintedHitStep
-    && piecesStep === world.paintedPiecesStep;
-  if (nothingChanged) {
+  // The picture has two parts. The hole and its disk are slow to paint, and
+  // change only with the swirl, the flare and the hole's size. The swallowed
+  // pieces and the hit flash are quick to draw, and change more often.
+  const holeChanged = pictureStep !== world.paintedSwirlStep || size !== world.paintedSize;
+  const extrasChanged = hitStep !== world.paintedHitStep || piecesStep !== world.paintedPiecesStep;
+  if (!holeChanged && !extrasChanged) {
     return;
   }
   world.paintedSwirlStep = pictureStep;
@@ -92,7 +93,11 @@ export function drawBlackHole(world: World) {
   world.paintedHitStep = hitStep;
   world.paintedPiecesStep = piecesStep;
 
-  paintBlackHole(world.holeImage.data, shadowRadius, swirlStep / SWIRL_STEPS, flare);
+  // Repaint the hole only if it changed. Otherwise world.holeImage still holds the last painting of it.
+  if (holeChanged) {
+    paintBlackHole(world.holeImage.data, shadowRadius, swirlStep / SWIRL_STEPS, flare);
+  }
+  // Putting the hole on the picture wipes whatever was drawn over it last time. Then the quick parts go on top.
   world.holeContext.putImageData(world.holeImage, 0, 0);
   drawSwallowedPieces(world.holeContext, world.swallowedPieces, world.now, shadowRadius);
   drawMissileHit(world.holeContext, secondsSinceHit, shadowRadius);

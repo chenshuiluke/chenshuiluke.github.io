@@ -57,19 +57,19 @@ const SHADOW_COLOR: Rgb = [2, 2, 9];
 const SOLID = 255;
 const HALF_SOLID = 150; // For the soft outer edges.
 
-// A spot in the picture, measured two ways from the hole's centre.
+// A spot in the picture, measured several ways from the hole's centre.
 type Spot = {
-  x: number; // Straight across and down, in pixels...
+  pictureX: number; // Which pixel of the picture this is...
+  pictureY: number;
+  x: number; // ...how far it is from the centre, straight across and down, in pixels...
   y: number;
-  along: number; // ...and along the tilted disk's length, and across its width.
+  along: number; // ...and measured along the tilted disk's length, and across its width.
   across: number;
-  distance: number; // How far from the centre.
+  distance: number; // How far from the centre, in pixels.
+  outOnDisk: number; // How far out along the disk: 0 at the centre, 1 at the disk's outer edge, more beyond it.
   checker: number; // 0 or 1 in a chessboard pattern, used to roughen edges between colours.
   comingTowardUs: boolean; // The disk spins. The side spinning toward us looks brighter than the other.
 };
-
-// What to paint at a spot: which heat colour, and how solid.
-type Paint = { heat: number; solidness: number };
 
 // Finds where a point of the tilted disk lands in the picture.
 function diskToPicture(along: number, across: number) {
@@ -106,13 +106,24 @@ export function paintBlackHole(pixels: Uint8ClampedArray, shadowRadius: number, 
   const diskHalfLength = shadowRadius * DISK_HALF_LENGTH;
   // How far the flare's streak of light reaches along the disk.
   const streakLength = diskHalfLength * (1 + flare * 0.85);
+  // The faint glow round everything reaches this far from the centre.
+  const glowReach = shadowRadius * (2.7 + flare * 0.5);
+
+  // One Spot is made here and refilled for every pixel. Making a new one for
+  // each of thousands of pixels, many times a second, would be slow.
+  const spot: Spot = { pictureX: 0, pictureY: 0, x: 0, y: 0, along: 0, across: 0, distance: 0, outOnDisk: 0, checker: 0, comingTowardUs: false };
 
   // Only the part of the picture that the drawing can reach is visited.
   const reachAcross = Math.min(CENTRE_X, Math.ceil(streakLength + 5));
   const reachDown = Math.min(CENTRE_Y, Math.ceil(shadowRadius * 3.3 + 5));
   for (let y = CENTRE_Y - reachDown; y < CENTRE_Y + reachDown; y++) {
     for (let x = CENTRE_X - reachAcross; x < CENTRE_X + reachAcross; x++) {
-      paintHolePixel(pixels, x, y, shadowRadius, swirl, flare);
+      measureSpot(spot, x, y, shadowRadius);
+      // Outside both the glow and the disk there is nothing to paint. Most pixels are, so skipping them saves a lot.
+      const isEmptySpace = spot.distance >= glowReach && spot.outOnDisk >= 1;
+      if (!isEmptySpace) {
+        paintHolePixel(pixels, spot, shadowRadius, glowReach, swirl, flare);
+      }
     }
   }
   if (flare > 0.05) {
@@ -121,61 +132,54 @@ export function paintBlackHole(pixels: Uint8ClampedArray, shadowRadius: number, 
   paintEmbers(pixels, shadowRadius, swirl);
 }
 
-// Decides the colour of one pixel. The layers are tried from back to front,
-// and each one that covers this pixel replaces the one before.
-function paintHolePixel(pixels: Uint8ClampedArray, x: number, y: number, shadowRadius: number, swirl: number, flare: number) {
+// Fills in `spot` for the pixel (x, y) of the picture.
+function measureSpot(spot: Spot, x: number, y: number, shadowRadius: number) {
   const fromCentreX = x + 0.5 - CENTRE_X;
   const fromCentreY = y + 0.5 - CENTRE_Y;
-  const along = fromCentreX * TILT_COS - fromCentreY * TILT_SIN;
-  const spot: Spot = {
-    x: fromCentreX,
-    y: fromCentreY,
-    along,
-    across: fromCentreX * TILT_SIN + fromCentreY * TILT_COS,
-    distance: Math.hypot(fromCentreX, fromCentreY),
-    checker: (x + y) % 2,
-    comingTowardUs: along < 0,
-  };
+  spot.pictureX = x;
+  spot.pictureY = y;
+  spot.x = fromCentreX;
+  spot.y = fromCentreY;
+  spot.along = fromCentreX * TILT_COS - fromCentreY * TILT_SIN;
+  spot.across = fromCentreX * TILT_SIN + fromCentreY * TILT_COS;
+  spot.distance = Math.hypot(fromCentreX, fromCentreY);
+  spot.outOnDisk = Math.hypot(spot.along / (shadowRadius * DISK_HALF_LENGTH), spot.across / (shadowRadius * DISK_HALF_WIDTH));
+  spot.checker = (x + y) % 2;
+  spot.comingTowardUs = spot.along < 0;
+}
 
-  let paint: Paint | null = null;
+// Paints one pixel. The layers are painted from back to front, each straight
+// over the one before, the way you would paint them on paper.
+function paintHolePixel(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, glowReach: number, swirl: number, flare: number) {
+  const insideShadow = spot.distance < shadowRadius;
 
   // Layer 1: a faint glow round everything, on every third pixel only.
-  const glowReach = shadowRadius * (2.7 + flare * 0.5);
-  if (spot.distance < glowReach && (x + y) % 3 === 0) {
-    paint = { heat: flare > 0.5 ? 2 : 1, solidness: 96 + flare * 80 };
+  if (spot.distance < glowReach && (spot.pictureX + spot.pictureY) % 3 === 0) {
+    setPixel(pixels, spot.pictureX, spot.pictureY, HEAT_COLORS[flare > 0.5 ? 2 : 1], 96 + flare * 80);
   }
   // Layer 2: light from the far side of the disk.
-  const farSide = farSideLight(spot, shadowRadius, swirl, flare);
-  if (farSide) {
-    paint = farSide;
-  }
+  paintFarSideLight(pixels, spot, shadowRadius, swirl, flare);
   // Layer 3: the thin bright ring hugging the shadow's edge.
-  const insideShadow = spot.distance < shadowRadius;
   if (!insideShadow && spot.distance < shadowRadius + 1.1) {
-    paint = { heat: spot.comingTowardUs ? HOTTEST : HOTTEST - 1, solidness: SOLID };
+    setPixel(pixels, spot.pictureX, spot.pictureY, HEAT_COLORS[spot.comingTowardUs ? HOTTEST : HOTTEST - 1], SOLID);
   }
-  // Layer 4: the near side of the disk, crossing in front of the shadow.
-  const disk = nearSideOfDisk(spot, shadowRadius, swirl, flare);
-  if (disk) {
-    paint = disk;
+  // Layer 4: the shadow itself, covering whatever was painted inside it.
+  if (insideShadow) {
+    setPixel(pixels, spot.pictureX, spot.pictureY, SHADOW_COLOR, SOLID);
   }
-
-  if (insideShadow && !disk) {
-    setPixel(pixels, x, y, SHADOW_COLOR, SOLID);
-  } else if (paint) {
-    setPixel(pixels, x, y, HEAT_COLORS[paint.heat], paint.solidness);
-  }
+  // Layer 5: the near side of the disk, crossing in front of the shadow.
+  paintNearSideOfDisk(pixels, spot, shadowRadius, swirl, flare);
 }
 
 // The back of the disk is hidden behind the hole, but the hole's gravity
 // bends its light up over the top of the shadow and, more thinly, under the
-// bottom. Returns what to paint at this spot, or null if that light does not reach it.
-function farSideLight(spot: Spot, shadowRadius: number, swirl: number, flare: number): Paint | null {
+// bottom. Paints that light, if it reaches this spot.
+function paintFarSideLight(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number) {
   const aboveCentre = spot.y < 0;
   // How far out from the centre this light reaches: further above than below, and less toward the sides.
   const reach = shadowRadius * (aboveCentre ? 1.74 : 1.3) - Math.abs(spot.x) * 0.1;
   if (spot.distance >= reach) {
-    return null;
+    return;
   }
   // 0 at the shadow's edge, 1 at the outer edge of this light.
   const outward = (spot.distance - shadowRadius) / (reach - shadowRadius);
@@ -184,26 +188,20 @@ function farSideLight(spot: Spot, shadowRadius: number, swirl: number, flare: nu
   const brighterIfComing = spot.comingTowardUs ? 0.8 : -0.4;
   // Hottest next to the shadow, cooler further out.
   const heat = 7.4 - outward * 5.6 + flow * 0.8 + spot.checker * 0.8 + brighterIfComing + flare * 2;
-  return {
-    heat: keepBetween(Math.round(heat), 1, HOTTEST),
-    solidness: outward > 0.82 ? HALF_SOLID : SOLID,
-  };
+  const color = HEAT_COLORS[keepBetween(Math.round(heat), 1, HOTTEST)];
+  setPixel(pixels, spot.pictureX, spot.pictureY, color, outward > 0.82 ? HALF_SOLID : SOLID);
 }
 
-// The part of the disk on our side of the hole. Returns what to paint at this
-// spot, or null if the spot is not on it.
-function nearSideOfDisk(spot: Spot, shadowRadius: number, swirl: number, flare: number): Paint | null {
-  const halfLength = shadowRadius * DISK_HALF_LENGTH;
-  const halfWidth = shadowRadius * DISK_HALF_WIDTH;
-  // How far out along the disk this spot is: 0 at the centre, 1 at the disk's outer edge.
-  const outward = Math.hypot(spot.along / halfLength, spot.across / halfWidth);
+// Paints the part of the disk on our side of the hole, if this spot is on it.
+function paintNearSideOfDisk(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number) {
+  const outward = spot.outOnDisk;
   // Only the half of the disk nearer to us is drawn here. The far half passes behind the shadow.
   const inFrontOfHole = spot.across > shadowRadius * 0.16 || spot.distance > shadowRadius * 1.18;
   if (outward <= DISK_INNER_EDGE || outward >= 1 || !inFrontOfHole) {
-    return null;
+    return;
   }
   // The direction of this spot round the disk.
-  const angle = Math.atan2(spot.across / halfWidth, spot.along / halfLength);
+  const angle = Math.atan2(spot.across / (shadowRadius * DISK_HALF_WIDTH), spot.along / (shadowRadius * DISK_HALF_LENGTH));
   // Two wave patterns that turn as `swirl` advances: broad bands and fine flecks.
   const bands = Math.sin(angle * 6 - swirl * Math.PI * 2 + outward * 38);
   const flecks = Math.sin(angle * 23 + outward * 71 - swirl * Math.PI * 4);
@@ -215,10 +213,8 @@ function nearSideOfDisk(spot: Spot, shadowRadius: number, swirl: number, flare: 
   const brighterIfComing = spot.comingTowardUs ? 1.2 : -0.3;
   // Hottest at the inner edge, cooler toward the outer edge.
   const heat = 2 + (1 - outward) * 5.4 + bands * 1.5 + flecks * 0.8 + spot.checker * 0.7 + brighterIfComing + flare * 2 + wave;
-  return {
-    heat: keepBetween(Math.floor(heat), 0, HOTTEST),
-    solidness: outward > 0.94 ? HALF_SOLID : SOLID,
-  };
+  const color = HEAT_COLORS[keepBetween(Math.floor(heat), 0, HOTTEST)];
+  setPixel(pixels, spot.pictureX, spot.pictureY, color, outward > 0.94 ? HALF_SOLID : SOLID);
 }
 
 // The flare's streak: a thin line of light along the disk, in front of the

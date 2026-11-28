@@ -258,14 +258,10 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
     const phone = canvas.width <= PHONE_WIDTH;
     ufos = Array.from({ length: phone ? 1 : 2 }, (_, i) => createUfo(i, canvas.width, canvas.height, cameraY));
 
-    // Planets in the same [data-gravity-system] start out orbiting each other.
-    const systems = new Map<Element, GravityBody[]>();
     planets = [...scene.querySelectorAll<HTMLElement>("[data-planet]")].map((node) => {
       const rect = node.getBoundingClientRect();
       const radius = rect.width * 0.41;
       const body = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 + cameraY, vx: 0, vy: 0, mass: radius ** 2 / 10 };
-      const system = node.closest("[data-gravity-system]") ?? scene;
-      systems.set(system, [...(systems.get(system) ?? []), body]);
       return {
         node, texture: node.querySelector<HTMLCanvasElement>("canvas"), body, diameter: radius * 2,
         cullRadius: Math.max(rect.width, rect.height) / 2 + 32,
@@ -273,7 +269,8 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
         anchorX: body.x, anchorY: body.y, shiftX: 0, shiftY: 0, visible: true, torn: false, tornAt: 0, respawnIn: 0,
       };
     });
-    for (const bodies of systems.values()) seedOrbits(bodies);
+    // The planets start out circling each other.
+    seedOrbits(planets.map((planet) => planet.body));
 
     cometScale = phone ? 0.75 : 1;
     comets = Array.from({ length: phone ? 3 : COMETS }, (_, i) => ({ flight: newFlight(), launchIn: i * 0.9 }));
@@ -746,7 +743,7 @@ export function SpaceSimulation() {
       {/* Full-screen: comets, UFOs, missiles, sparks and torn planets. */}
       <canvas ref={canvasRef} className={styles.space} aria-hidden="true" />
       {/* The black hole, on a small canvas of its own that follows it around. */}
-      <canvas ref={holeRef} width={HOLE_WIDTH} height={HOLE_HEIGHT} className={styles.blackHole} data-black-hole aria-hidden="true" />
+      <canvas ref={holeRef} width={HOLE_WIDTH} height={HOLE_HEIGHT} className={styles.blackHole} aria-hidden="true" />
     </>
   );
 }

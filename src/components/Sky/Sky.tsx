@@ -234,5 +234,5 @@ export function Sky() {
     };
   }, []);
 
-  return <canvas ref={ref} className={styles.sky} data-sky aria-hidden="true" />;
+  return <canvas ref={ref} className={styles.sky} aria-hidden="true" />;
 }

@@ -19,7 +19,6 @@ const posts = defineCollection({
       summary: s.string().max(280),
       cover: s.image().optional(),
       draft: s.boolean().default(false),
-      metadata: s.metadata(),
       body: s.mdx(),
       raw: s.raw(),
     })
@@ -40,19 +39,11 @@ const posts = defineCollection({
     }),
 });
 
-const authors = defineCollection({
-  name: "Author",
-  pattern: "authors/*.json",
-  schema: s.object({
-    name: s.string(),
-    slug: s.slug("authors"),
-    avatar: s.image().optional(),
-    bio: s.string().optional(),
-  }),
-});
-
 export default defineConfig({
   root: "content",
+  // Stop the build if any post's header has a mistake. Without this, Velite
+  // only prints a warning and quietly leaves the post out of the site.
+  strict: true,
   output: {
     data: ".velite",
     assets: "public/static",
@@ -60,7 +51,7 @@ export default defineConfig({
     name: "[name]-[hash:6].[ext]",
     clean: true,
   },
-  collections: { posts, authors },
+  collections: { posts },
   mdx: {
     rehypePlugins: [
       [

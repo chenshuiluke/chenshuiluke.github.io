@@ -4,10 +4,10 @@ import styles from "./HeroSky.module.css";
 
 // The home page's constellations, wrapped around the page content. The stars
 // themselves are drawn by Sky.tsx; this draws the lines and names.
-// Planets inside one [data-gravity-system] start out orbiting each other (see SpaceSimulation).
+// Sky.tsx measures the [data-hero-sky] element to put its stars exactly on these lines.
 export function HeroSky({ children }: { children: ReactNode }) {
   return (
-    <div className={styles.hero} data-gravity-system data-hero-sky>
+    <div className={styles.hero} data-hero-sky>
       <svg
         className={styles.constellations}
         viewBox={`0 0 ${SKY_VIEW.width} ${SKY_VIEW.height}`}

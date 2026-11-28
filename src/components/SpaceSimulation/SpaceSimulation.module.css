@@ -16,10 +16,12 @@
   height: 272px;
   image-rendering: pixelated;
   pointer-events: none;
-  /* Above space objects, below the avatar, text, contact button and navigation. */
+  /* While the hole wanders by itself it stays behind the page's words and buttons. */
   z-index: 12;
   opacity: 0;
 }
+/* While the visitor's mouse is steering the hole, it comes in front of
+   everything. SpaceSimulation sets data-black-hole-active on the scene. */
 :global([data-black-hole-active="true"]) .blackHole {
   z-index: 60;
 }

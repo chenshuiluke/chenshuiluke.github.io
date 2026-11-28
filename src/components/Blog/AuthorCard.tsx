@@ -17,7 +17,7 @@ export function AuthorCard({
       <div className={styles.avatar}>
         <Image src={avatar} alt={name} width={64} height={64} />
       </div>
-      <div className={styles.who}>
+      <div>
         <div className={styles.name}>{name}</div>
         {bio && <div className={styles.bio}>{bio}</div>}
       </div>

@@ -31,7 +31,7 @@ export function Avatar() {
             data-aim-frame={aim}
           />
         ))}
-        {/* The camera's flash. SpaceSimulation fires it when the black hole eats something. */}
+        {/* The camera's flash. SpaceSimulation fires it each time he takes a photo. */}
         <span className={styles.flash} data-avatar-flash aria-hidden="true" />
         <svg className={styles.reaction} viewBox="0 0 1254 1254" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
           <defs>

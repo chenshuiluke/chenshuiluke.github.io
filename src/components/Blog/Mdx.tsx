@@ -1,40 +1,41 @@
 import * as runtime from "react/jsx-runtime";
 import Image from "next/image";
 import Link from "next/link";
-import type { ComponentProps, ComponentType, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-type MDXModule = { default: (props: { components?: MDXComponents }) => ReactNode };
-type MDXComponents = Record<string, ComponentType<unknown>>;
+// Shows the body of a blog post.
+//
+// Velite turns each post into a piece of JavaScript text when the site is
+// built (see velite.config.ts). `code` is that text. Running it gives back a
+// function that draws the post.
 
-const sharedComponents: MDXComponents = {
-  Image: Image as unknown as ComponentType<unknown>,
-  Link: Link as unknown as ComponentType<unknown>,
-  a: ((props: ComponentProps<"a">) => {
-    const href = props.href ?? "";
-    if (href.startsWith("/") && !href.startsWith("//")) {
-      return <Link {...props} href={href} />;
-    }
-    if (/^(https?:)?\/\//i.test(href)) {
-      return <a {...props} target="_blank" rel="noopener noreferrer" />;
-    }
-    return <a {...props} />;
-  }) as unknown as ComponentType<unknown>,
-};
-
-function evalMdx(code: string): MDXModule["default"] {
-  // Velite emits `arguments[0]` style modules; pass jsx-runtime in.
-  const mod: MDXModule = new Function(code)(runtime);
-  return mod.default;
+// A link inside a post. Links to this site use Next's fast page change;
+// links to other sites open in a new tab.
+function PostLink(props: ComponentProps<"a">) {
+  const href = props.href ?? "";
+  const pointsToThisSite = href.startsWith("/") && !href.startsWith("//");
+  if (pointsToThisSite) {
+    return <Link {...props} href={href} />;
+  }
+  const pointsToAnotherSite = /^(https?:)?\/\//i.test(href);
+  if (pointsToAnotherSite) {
+    return <a {...props} target="_blank" rel="noopener noreferrer" />;
+  }
+  return <a {...props} />;
 }
 
-export function Mdx({
-  code,
-  components,
-}: {
-  code: string;
-  components?: MDXComponents;
-}) {
-  // Trusted, build-generated MDX is hook-free; render on the server, not via client eval.
-  const render = evalMdx(code);
-  return render({ components: { ...sharedComponents, ...components } });
+// What a post may use besides plain Markdown: every link goes through
+// PostLink, and a post can write <Image ... /> or <Link ... /> itself.
+const postComponents = { a: PostLink, Image, Link };
+
+// What a post's code gives back when it is run: a function that draws the post.
+type DrawPost = (props: { components: typeof postComponents }) => ReactNode;
+
+export function Mdx({ code }: { code: string }) {
+  // `new Function(code)` turns the text into a function we can call. That is
+  // safe here because the text comes from our own posts, never from a visitor.
+  // The post's code expects to be handed React's drawing tools (`runtime`).
+  const runPostCode = new Function(code);
+  const drawPost: DrawPost = runPostCode(runtime).default;
+  return drawPost({ components: postComponents });
 }

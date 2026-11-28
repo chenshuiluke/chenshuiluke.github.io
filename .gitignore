@@ -1,35 +1,27 @@
-# dependencies
+# Installed packages
 node_modules
-.pnp
-.pnp.js
 
-# next.js
+# What Next.js builds: its working folder, and the finished site
 .next/
 out/
-build/
 
-# misc
+# Leftovers from tools and the operating system
 .DS_Store
 *.pem
-
-# debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# env
-.env
-.env*.local
-
-# vercel
-.vercel
-
-# typescript
 *.tsbuildinfo
 next-env.d.ts
 
-# velite content output
+# Private settings
+.env
+.env*.local
+
+# Made by Velite every time the site is built (see velite.config.ts):
+# the posts as data, the RSS feed, and copies of pictures used in posts
 .velite/
 public/rss.xml
+public/static/
+
+# Settings for the Claude coding assistant, which hold paths on one computer
 .claude
 .context

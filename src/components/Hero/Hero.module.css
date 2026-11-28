@@ -7,6 +7,19 @@
   max-width: 92vw;
 }
 
+/* How the heading, the small line above it and the button arrive when the
+   page loads: each fades in while sliding up a little. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .eyebrow {
   font-family: var(--font-pixel), monospace;
   font-size: 1.1rem;
@@ -15,14 +28,14 @@
   text-transform: uppercase;
   color: var(--warm);
   margin-bottom: 0.5rem;
-  animation: fadeUpC 0.7s 0.1s both;
+  animation: fadeUp 0.7s 0.1s both;
 }
 
 /* The fill and shadow come from .title-screen in globals.css. */
 .headline {
   font-size: clamp(3.4rem, 6.4vw, 6.4rem);
   letter-spacing: 0.02em;
-  animation: fadeUpC 0.7s 0.2s both;
+  animation: fadeUp 0.7s 0.2s both;
   margin-bottom: 0.6rem;
 }
 
@@ -31,7 +44,7 @@
   display: flex;
   gap: 0.9rem;
   justify-content: center;
-  animation: fadeUpC 0.7s 0.35s both;
+  animation: fadeUp 0.7s 0.35s both;
 }
 
 .btn {

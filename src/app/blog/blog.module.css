@@ -16,7 +16,9 @@
   --measure: 680px;
 
   position: relative;
-  z-index: 1;
+  /* Above the comets, UFOs and planets, like the home page's content, so
+     nothing flies across the words. The layers are listed in globals.css. */
+  z-index: 18;
   max-width: 1080px;
   margin: 0 auto;
   padding: 120px 44px 60px;

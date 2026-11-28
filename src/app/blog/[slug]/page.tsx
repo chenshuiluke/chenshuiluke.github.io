@@ -81,7 +81,7 @@ export default async function PostPage({
       <ReadingProgress />
       <main className={styles.postWrap}>
         <Link href="/blog" className={`pixel-button ${styles.back}`}>
-          <span className={styles.arrow} aria-hidden="true">←</span>
+          <span aria-hidden="true">←</span>
           Back to blog
         </Link>
 

@@ -1,0 +1,9 @@
+# Text files are stored with Unix line endings on every computer, so Windows
+# and Mac checkouts match and git stops warning about line endings.
+* text=auto eol=lf
+
+# Pictures and fonts are not text: never change their bytes.
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

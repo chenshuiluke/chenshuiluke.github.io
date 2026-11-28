@@ -1,0 +1,6 @@
+.spot {
+  position: absolute;
+  z-index: 11;
+  /* Read by PixelPlanet.module.css: foreground planets cast a soft shadow. */
+  --planet-filter: drop-shadow(0 6px 12px #03091780) drop-shadow(0 0 12px #b0ceff16);
+}

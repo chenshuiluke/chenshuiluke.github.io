@@ -1,12 +1,9 @@
 import Link from "next/link";
-import styles from "./TagPill.module.css";
 
+// A tag as a small pixel button that leads to every post with that tag.
 export function TagPill({ tag }: { tag: string }) {
   return (
-    <Link
-      href={`/blog/tags/${encodeURIComponent(tag)}`}
-      className={styles.pill}
-    >
+    <Link href={`/blog/tags/${encodeURIComponent(tag)}`} className="pixel-button">
       #{tag}
     </Link>
   );

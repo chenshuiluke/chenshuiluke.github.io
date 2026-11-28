@@ -40,11 +40,11 @@ export default async function TagPage({
 
   return (
     <main className={styles.page}>
-      <Link href="/blog" className={styles.back}>
+      <Link href="/blog" className={`pixel-button ${styles.back}`}>
         ← Back to blog
       </Link>
       <header className={styles.header}>
-        <h1 className={styles.title}>#{tag}</h1>
+        <h1 className={`title-screen ${styles.title}`}>#{tag}</h1>
         <p className={styles.subtitle}>
           {matched.length} post{matched.length === 1 ? "" : "s"}
         </p>

@@ -16,11 +16,29 @@
   aspect-ratio: 1.3;
   /* Filter the moving disc, never its stationary orbital anchor. */
   filter: var(--planet-filter, none);
+  /* Lets the far half of the rings sit behind the globe without slipping behind the page. */
+  isolation: isolate;
 }
+/* The canvas keeps a margin around the sphere for its atmosphere's glow, so it
+   is shown a little larger than the sphere should appear. */
 .globe {
   display: block;
-  width: 82%;
+  width: 92%;
   aspect-ratio: 1;
+}
+/* The ring canvases use the same pixel size as the globe's (184 art pixels to its 96). */
+.rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 176.3%;
+  aspect-ratio: 184 / 96;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.ringsBack {
+  z-index: -1;
 }
 .globe canvas {
   display: block;
@@ -65,4 +83,17 @@
   .planetGlimmer {
     animation: none;
   }
+}
+
+/* A planet used as a picture inside the page fills whatever box it is given.
+   These rules come last so that they win over the sizes above. */
+.fixed {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.fixed .globe {
+  width: 100%;
+}
+.fixed .planetGlimmer {
+  display: none;
 }

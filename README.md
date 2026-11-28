@@ -4,13 +4,30 @@ Personal site — Next.js 16.2 App Router, static export to GitHub Pages.
 
 Use Node.js 24 (also used by CI).
 
-## Space simulation
+## Where things live
 
-Planets, moons, and comets share a 2D, softened Newtonian gravity simulation (`src/lib/gravity.ts`). Mass scales with the planet artwork's area. A fixed 120 Hz velocity-Verlet step drives motion independently of rendering; initial orbital velocities are starting conditions, not enforced paths. Close encounters and escapes are allowed. There are no collision/merger rules or relativistic effects, and distances/masses use artistic units.
+Start with `src/app/page.tsx` (the home page) and `src/components/SiteChrome/SiteChrome.tsx` (what every other page is wrapped in). Both put the same three things behind the content:
 
-Scrolling moves the camera through document-space bodies. Escaped comets are recycled only beyond the world bounds; captured comets keep orbiting. Resizing the page width re-seeds the layout, while phone browser-chrome height changes do not. Reduced motion disables the simulation. Fiery trails are emitted from recorded physical positions, with ballistic embers that fade independently. Stars and nebulae remain decorative backgrounds, not massive bodies.
+| What you see | Component | The drawing code it calls |
+|---|---|---|
+| Nebula clouds and stars | `src/components/Sky/Sky.tsx` | `src/lib/pixel-sky.ts` (clouds), `src/lib/constellations.ts` |
+| Everything that moves: black hole, planets, comets, UFOs, bending text | `src/components/SpaceSimulation/SpaceSimulation.tsx` | `src/lib/black-hole.ts`, `comet-flight.ts`, `ufos.ts`, `gravity.ts` |
+| A turning planet | `src/components/PixelPlanet/PixelPlanet.tsx` | `src/lib/pixel-planets.ts`, painted in `src/lib/planet.worker.ts` |
+| The ground at the bottom of the page | `src/components/Moonscape/Moonscape.tsx` | |
 
-Original artwork lives in `assets/` and is not deployed. `npm run assets` writes the sizes the site renders into `public/`: planet terrain at canvas resolution (384×192, lossless) and the avatars as WebP. Run it after changing the originals. Comet nuclei are generated and cached as pixel art. Visible planets share decoded textures and sphere projections; offscreen planets defer initialization. Layout anchors are cached until scrolling/resizing, and comet emission data is reused across frames.
+To follow the animation, read `frame()` in `SpaceSimulation.tsx`: it lists everything that happens each frame, in order. Each file starts with a comment saying what it is for.
+
+Look and feel shared across pages is in `src/app/globals.css`: `.title-screen` (big banded headings), `.pixel-panel` (boxes) and `.pixel-button`. Site-wide facts such as the address and email are in `src/lib/site.ts`.
+
+## How the space scene works
+
+Planets, comets and UFOs share one simple 2D gravity simulation (`src/lib/gravity.ts`), stepped 120 times a second whatever the screen's frame rate. Planets start out orbiting each other, but nothing is on rails: close passes, escapes and being eaten by the black hole all happen. Distances and masses are made-up units chosen to look good, not real physics.
+
+The black hole follows the mouse, or wanders by itself on touch screens. It pulls things in, tears planets into streams, and bends the sky behind it using the real formula for light passing a point mass (`lightCameFrom` in `src/lib/black-hole.ts`).
+
+All artwork except the planet maps and the avatar is drawn by code, pixel by pixel, at a fixed size so it stays crisp. Visitors who ask their device for reduced motion get a still sky and no simulation.
+
+Original artwork lives in `assets/` and is not deployed. `npm run assets` writes the sizes the site uses into `public/`: planet maps at 384×192, the avatars as WebP, and the pictures of the avatar aiming his camera up and down (`scripts/avatar-aim.mjs` explains how those are made from the one drawing). Run it after changing the originals.
 
 ```bash
 npm install

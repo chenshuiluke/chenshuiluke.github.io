@@ -1,0 +1,69 @@
+.hero {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  padding-bottom: 56px;
+  overflow: visible;
+}
+
+/* The picture is centred and scaled to fit. Sky.tsx places its stars the same way. */
+.constellations {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.constellation polyline {
+  stroke: #a9c9ef;
+  stroke-width: 1.5;
+  stroke-opacity: 0.34;
+  /* One dash as long as the line, slid out of view, then drawn in. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine 2.4s ease-out forwards;
+  animation-delay: inherit;
+}
+
+.constellation text {
+  font-family: var(--font-pixel), monospace;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  fill: #a9c9ef;
+  opacity: 0;
+  animation: showName 1.2s ease-out forwards;
+  animation-delay: inherit;
+}
+
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes showName {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.42;
+  }
+}
+
+@media (max-width: 540px) {
+  .constellations {
+    width: 180%;
+    left: -40%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .constellation polyline {
+    stroke-dashoffset: 0;
+  }
+  .constellation text {
+    opacity: 0.42;
+  }
+}

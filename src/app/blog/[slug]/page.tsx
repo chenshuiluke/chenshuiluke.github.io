@@ -8,6 +8,7 @@ import { TagPill } from "@/components/Blog/TagPill";
 import { ReadingProgress } from "@/components/Blog/ReadingProgress";
 import { AuthorCard } from "@/components/Blog/AuthorCard";
 import { ContinueReading } from "@/components/Blog/ContinueReading";
+import { PostPlanet } from "@/components/Blog/PostPlanet";
 import { formatDate } from "@/lib/format-date";
 import { GITHUB_URL, OG_IMAGE, SITE_NAME } from "@/lib/site";
 import styles from "../blog.module.css";
@@ -79,14 +80,15 @@ export default async function PostPage({
     <>
       <ReadingProgress />
       <main className={styles.postWrap}>
-        <Link href="/blog" className={styles.back}>
+        <Link href="/blog" className={`pixel-button ${styles.back}`}>
           <span className={styles.arrow} aria-hidden="true">←</span>
           Back to blog
         </Link>
 
         <header className={styles.masthead}>
+          <div className={styles.emblem}><PostPlanet slug={post.slug} /></div>
           <div className={styles.kicker}>{kicker}</div>
-          <h1 className={styles.title}>{post.title}</h1>
+          <h1 className={`title-screen ${styles.title}`}>{post.title}</h1>
           {post.summary && <p className={styles.deck}>{post.summary}</p>}
           <div className={styles.byline}>
             <span>
@@ -107,11 +109,11 @@ export default async function PostPage({
           </figure>
         )}
 
-        <article className={styles.body}>
+        <article className={`pixel-panel ${styles.body}`}>
           <div className={styles.prose}>
             <Mdx code={post.body} />
           </div>
-          <div className={styles.endmark}>· · ·</div>
+          <div className={styles.endmark}>✦✦✦</div>
         </article>
 
         {post.tags.length > 0 && (

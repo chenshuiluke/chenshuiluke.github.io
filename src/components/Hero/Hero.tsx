@@ -8,7 +8,7 @@ export function Hero() {
     <div className={styles.hero}>
       <Avatar />
       <p className={styles.eyebrow}><GravityText>Full Stack Software Engineer</GravityText></p>
-      <h1 className={styles.headline}><GravityText>{"Hello, I'm Luke."}</GravityText></h1>
+      <h1 className={`title-screen ${styles.headline}`}><GravityText>{"Hello, I'm Luke."}</GravityText></h1>
       <div className={styles.ctaRow}>
         <a href={`mailto:${EMAIL}`} className={`${styles.btn} ${styles.primary}`}>
           <span data-hole-text>Contact me <span aria-hidden="true">✦</span></span>

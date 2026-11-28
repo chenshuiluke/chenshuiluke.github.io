@@ -20,7 +20,7 @@ export default function BlogIndex() {
     <main className={styles.page}>
       <header className={styles.indexHeader}>
         <div className={styles.kicker}>Field Notes</div>
-        <h1 className={styles.title}>
+        <h1 className={`title-screen ${styles.title}`}>
           Perfume notes and <em>patch notes.</em>
         </h1>
         <p className={styles.deck}>
@@ -33,7 +33,7 @@ export default function BlogIndex() {
               <li key={t}>
                 <Link
                   href={`/blog/tags/${encodeURIComponent(t)}`}
-                  className={styles.tagLink}
+                  className="pixel-button"
                 >
                   {t}
                 </Link>

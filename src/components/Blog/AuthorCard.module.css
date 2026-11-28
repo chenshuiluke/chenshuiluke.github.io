@@ -1,80 +1,53 @@
+/* The box comes from .pixel-panel and the button from .pixel-button, in globals.css. */
 .card {
-  max-width: 680px;
-  margin: 64px auto 0;
-  padding: 28px 32px;
-  border-top: 1px solid rgba(233, 236, 242, 0.28);
-  border-bottom: 1px solid rgba(233, 236, 242, 0.28);
   display: grid;
   grid-template-columns: 64px 1fr auto;
-  gap: 22px;
   align-items: center;
+  gap: 20px;
+  max-width: 776px;
+  margin: 40px auto 0;
+  padding: 22px 26px;
 }
 
+/* A square pixel frame around the portrait. */
 .avatar {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
   overflow: hidden;
-  border: 1px solid rgba(233, 236, 242, 0.28);
-  box-shadow: 0 0 24px rgba(246, 220, 166, 0.2);
+  border: 2px solid #526488;
+  box-shadow: 3px 3px #080e20;
   background: #0a1024;
 }
-
 .avatar img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-}
-
-.who {
-  font-family: var(--font-serif), Georgia, serif;
+  image-rendering: pixelated;
 }
 
 .name {
-  font-style: italic;
-  font-size: 18px;
-  color: #e9ecf2;
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  color: var(--cream);
 }
-
 .bio {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 14px;
-  color: #8088a0;
   margin-top: 4px;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 0.92rem;
   line-height: 1.5;
-}
-
-.follow {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #e9ecf2;
-  border: 1px solid rgba(233, 236, 242, 0.28);
-  padding: 13px 18px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  text-decoration: none;
-  background: transparent;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.follow:hover {
-  border-color: #e9c789;
-  color: #e9c789;
+  color: #a9b2c8;
 }
 
 @media (max-width: 700px) {
   .card {
     grid-template-columns: 56px 1fr;
     gap: 16px;
+    padding: 18px;
   }
   .follow {
     grid-column: 1 / -1;
-    text-align: center;
   }
 }

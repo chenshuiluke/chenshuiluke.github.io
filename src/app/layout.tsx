@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Pixelify_Sans } from "next/font/google";
+import { Jersey_25, Nunito } from "next/font/google";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Only the fonts every page uses. The blog's reading fonts load in its own layout.
-const pixel = Pixelify_Sans({
+// The pixel font comes in one weight, so pixel text is never bold.
+const pixel = Jersey_25({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
   variable: "--font-pixel",
   display: "swap",
 });

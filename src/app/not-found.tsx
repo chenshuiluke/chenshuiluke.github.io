@@ -11,7 +11,7 @@ export default function NotFound() {
     <SiteChrome>
       <main className={styles.page}>
         <p className={styles.code} aria-hidden="true"><GravityText>404</GravityText></p>
-        <h1 className={styles.title}><GravityText>Lost in space.</GravityText></h1>
+        <h1 className={`title-screen ${styles.title}`}><GravityText>Lost in space.</GravityText></h1>
         <p className={styles.text}>
           <GravityText>This page drifted past the event horizon.</GravityText>
         </p>

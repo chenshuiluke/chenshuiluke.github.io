@@ -13,7 +13,7 @@ export function AuthorCard({
   followHref?: string;
 }) {
   return (
-    <aside className={styles.card}>
+    <aside className={`pixel-panel ${styles.card}`}>
       <div className={styles.avatar}>
         <Image src={avatar} alt={name} width={64} height={64} />
       </div>
@@ -22,7 +22,7 @@ export function AuthorCard({
         {bio && <div className={styles.bio}>{bio}</div>}
       </div>
       {followHref && (
-        <a className={styles.follow} href={followHref}>
+        <a className={`pixel-button ${styles.follow}`} href={followHref}>
           Follow
         </a>
       )}

@@ -1,78 +1,39 @@
-import { ChapterHero } from "@/components/ChapterHero/ChapterHero";
-import { SpaceSimulation } from "@/components/SpaceSimulation/SpaceSimulation";
 import { DistantPlanet } from "@/components/DistantPlanet/DistantPlanet";
-import { FloatingObject } from "@/components/FloatingObject/FloatingObject";
 import { Hero } from "@/components/Hero/Hero";
+import { HeroSky } from "@/components/HeroSky/HeroSky";
 import { MoonPhase } from "@/components/MoonPhase/MoonPhase";
+import { Moonscape } from "@/components/Moonscape/Moonscape";
 import { Nav } from "@/components/Nav/Nav";
-import { ParallaxStars } from "@/components/ParallaxStars/ParallaxStars";
+import { PlanetSpot } from "@/components/PlanetSpot/PlanetSpot";
 import { RecentPosts } from "@/components/RecentPosts/RecentPosts";
 import { Scene } from "@/components/Scene/Scene";
-import { SpaceBackground } from "@/components/SpaceBackground/SpaceBackground";
-import { CrescentMoon } from "@/components/Svg/CrescentMoon";
-import { Planet } from "@/components/Svg/Planet";
-import { PixelPlanet } from "@/components/Svg/PixelPlanet";
+import { Sky } from "@/components/Sky/Sky";
+import { SpaceSimulation } from "@/components/SpaceSimulation/SpaceSimulation";
 import { planetMaps } from "@/lib/pixel-planets";
 
 export default function Home() {
   return (
     <Scene>
+      {/* Start downloading the planet pictures straight away. */}
       {Object.values(planetMaps).map((src) => <link key={src} rel="preload" as="image" href={src} />)}
-      <SpaceBackground />
-      <ParallaxStars rich />
+      <Sky />
       <SpaceSimulation />
       <Nav />
 
-      <ChapterHero>
+      <HeroSky>
+        {/* Where each planet starts. After the page loads, SpaceSimulation moves them with gravity. */}
         <MoonPhase />
         <DistantPlanet />
-        <FloatingObject
-          style={{ top: "18%", left: "2%" }}
-          dur="19s"
-          delay="-2.5s"
-          ty="16px"
-          tx="8px"
-          r0="-8deg"
-          r1="-3deg"
-        >
-          <PixelPlanet kind="gold" />
-        </FloatingObject>
-        <FloatingObject
-          style={{ top: "26%", right: "1%" }}
-          dur="23s"
-          delay="-8s"
-          ty="-18px"
-          tx="-8px"
-          r0="12deg"
-          r1="16deg"
-        >
-          <PixelPlanet kind="jade" />
-        </FloatingObject>
-        <FloatingObject
-          style={{ top: "62%", right: "20%" }}
-          dur="13s"
-          delay="1s"
-          ty="-16px"
-          tx="-14px"
-          r0="-4deg"
-          r1="4deg"
-        >
-          <CrescentMoon />
-        </FloatingObject>
-        <FloatingObject
-          style={{ bottom: "7%", right: "2%" }}
-          dur="15s"
-          delay="2s"
-          ty="-20px"
-          tx="-14px"
-        >
-          <Planet />
-        </FloatingObject>
+        <PlanetSpot kind="gold" style={{ top: "18%", left: "2%" }} />
+        <PlanetSpot kind="jade" style={{ top: "26%", right: "1%" }} />
+        <PlanetSpot kind="moon" style={{ top: "62%", right: "20%" }} />
+        <PlanetSpot kind="ocean" style={{ bottom: "7%", right: "2%" }} />
         <main>
           <Hero />
           <RecentPosts />
         </main>
-      </ChapterHero>
+      </HeroSky>
+      <Moonscape />
     </Scene>
   );
 }

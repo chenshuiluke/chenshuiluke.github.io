@@ -2,6 +2,7 @@
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { makeAimFrames } from "./avatar-aim.mjs";
 const require = createRequire(import.meta.url);
 const sharp = require(require.resolve("sharp", { paths: [require.resolve("next/package.json")] }));
 const file = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -19,6 +20,10 @@ await sharp(file("assets/avatar/luke-avatar-pixel-cutout.png"))
   .resize(627, 627)
   .webp({ quality: 90, alphaQuality: 100, effort: 6 })
   .toFile(file("public/luke-avatar-pixel.webp"));
+// The same drawing re-posed so the camera aims up or down (see avatar-aim.mjs).
+await mkdir(file("public/avatar-aim"), { recursive: true });
+await makeAimFrames(sharp, file("assets/avatar/luke-avatar-pixel-cutout.png"), (name, image) =>
+  image.resize(480, 480).webp({ quality: 88, alphaQuality: 100, effort: 6 }).toFile(file(`public/avatar-aim/${name}.webp`)));
 // Blog author card, shown at 64 CSS px.
 await sharp(file("assets/avatar/luke-avatar.png"))
   .resize(128, 128)

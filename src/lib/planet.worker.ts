@@ -1,52 +1,49 @@
-import { paintPlanet, spherePixels, type PlanetKind } from "./pixel-planets";
+// Repaints every planet's canvas off the main thread, so the page stays smooth.
+// PixelPlanet.tsx starts this worker and sends it three kinds of message:
+//   init     a planet's canvas and world map
+//   active   whether that planet is on screen (only those are repainted)
+//   dispose  the planet is gone
+import { createPlanetPainter, type PlanetKind } from "./pixel-planets";
 
-type Planet = {
-  context: OffscreenCanvasRenderingContext2D;
-  texture: Uint8ClampedArray;
-  frame: ImageData;
-  kind: PlanetKind;
-  turn: number;
-  active: boolean;
-};
+type Planet = { advance: (elapsedMs: number) => void; active: boolean };
 const planets = new Map<number, Planet>();
-const projections = { planet: spherePixels(96), moon: spherePixels(96, true) };
-let request = 0, previous = 0;
-function paint(planet: Planet) {
-  paintPlanet(planet.frame.data, planet.texture, 384, 192,
-    projections[planet.kind === "moon" ? "moon" : "planet"], planet.turn);
-  planet.context.putImageData(planet.frame, 0, 0);
+let request = 0; // The scheduled animation frame; zero while nothing is on screen.
+let lastFrameAt = 0;
+
+function frame(now: number) {
+  const elapsedMs = lastFrameAt ? Math.min(now - lastFrameAt, 50) : 0;
+  lastFrameAt = now;
+  for (const planet of planets.values()) if (planet.active) planet.advance(elapsedMs);
+  request = requestAnimationFrame(frame);
 }
-function tick(now: number) {
-  const elapsed = previous ? Math.min(now - previous, 50) : 0;
-  previous = now;
-  planets.forEach(planet => {
-    if (!planet.active) return;
-    planet.turn += elapsed / (planet.kind === "volcanic" ? 46000 : 60000);
-    paint(planet);
-  });
-  request = requestAnimationFrame(tick);
-}
-function sync() {
-  if ([...planets.values()].some(planet => planet.active)) {
-    if (!request) { previous = 0; request = requestAnimationFrame(tick); }
-  } else {
+
+// Run the loop only while at least one planet is on screen.
+function startOrStop() {
+  const anyActive = [...planets.values()].some((planet) => planet.active);
+  if (anyActive && !request) {
+    lastFrameAt = 0;
+    request = requestAnimationFrame(frame);
+  } else if (!anyActive) {
     cancelAnimationFrame(request);
     request = 0;
-    previous = 0;
   }
 }
+
 self.onmessage = ({ data }) => {
   if (data.type === "init") {
     const context = (data.canvas as OffscreenCanvas).getContext("2d");
     if (!context) return;
-    const planet = { context, texture: data.texture, frame: context.createImageData(96, 96),
-      kind: data.kind as PlanetKind, turn: data.turn, active: data.active };
-    planets.set(data.id, planet);
-    paint(planet);
+    const advance = createPlanetPainter(context, data.kind as PlanetKind, data.map);
+    advance(0);
+    planets.set(data.id, { advance, active: data.active });
   } else if (data.type === "active") {
     const planet = planets.get(data.id);
     if (planet) planet.active = data.active;
-  } else if (data.type === "dispose") planets.delete(data.id);
-  sync();
+  } else if (data.type === "dispose") {
+    planets.delete(data.id);
+  }
+  startOrStop();
 };
+
+// Older browsers have workers but can't animate in them; the page then paints planets itself.
 self.postMessage({ type: "ready", supported: typeof requestAnimationFrame === "function" });

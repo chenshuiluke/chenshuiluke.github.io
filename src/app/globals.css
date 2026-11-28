@@ -22,6 +22,58 @@ body {
   text-size-adjust: 100%;
 }
 
+/* Shared look for big pixel headings: a banded fill like an old game's title
+   screen. The stepped shadow is a filter because a normal text-shadow would
+   show through the see-through letters. */
+.title-screen {
+  font-family: var(--font-pixel), monospace;
+  font-weight: 400;
+  line-height: 1;
+  filter: drop-shadow(3px 3px 0 #4b416f) drop-shadow(3px 3px 0 #0a1126);
+}
+.title-screen,
+.title-screen [data-hole-text] {
+  background-image: linear-gradient(#fffbe9 0 30%, #ffe2ad 30% 52%, #f7b383 52% 74%, #e58274 74%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A raised pixel-art box: the surface cards and articles sit on. */
+.pixel-panel {
+  border: 2px solid #526488;
+  background: #101a2df5;
+  box-shadow: 4px 4px #080e20, inset 0 3px #293c58;
+}
+
+/* A square pixel-art button, for links that should look pressable. */
+.pixel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #526488;
+  background: #1c2b46;
+  box-shadow: inset 0 2px #354868, 3px 3px #080e20;
+  color: var(--cream);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.12s, background 0.12s, color 0.12s;
+}
+.pixel-button:hover {
+  background: #30405e;
+  color: #ffe3af;
+  transform: translate(-1px, -1px);
+}
+.pixel-button:active {
+  transform: translate(2px, 2px);
+}
+
 html {
   overflow-x: clip;
   scroll-behavior: smooth;

@@ -6,11 +6,55 @@
   animation: avatarFloat 8s ease-in-out infinite alternate;
 }
 
+/* Mirrors in a few quick steps, like a sprite changing frames. */
+.pose {
+  position: relative;
+  transition: transform 0.3s steps(5);
+}
+/* The aimed pictures lie exactly over the usual one, hidden until needed. */
+.aimed {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
 .wrap img {
   image-rendering: pixelated;
   width: 100%;
   height: auto;
   display: block;
+}
+
+/* A pixel starburst centred on the camera's lens, invisible until it fires. */
+.flash {
+  position: absolute;
+  left: 36.3%;
+  top: 62.6%;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px #fff3b8;
+  opacity: 0;
+  pointer-events: none;
+}
+.flash::before,
+.flash::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: #fff3b8;
+}
+.flash::before {
+  width: 4px;
+  height: 46px;
+  margin: -23px -2px;
+}
+.flash::after {
+  width: 46px;
+  height: 4px;
+  margin: -2px -23px;
 }
 
 .reaction {
@@ -22,13 +66,15 @@
   opacity: 0;
 }
 .wrap[data-hole-mood] .reaction { opacity: 1; }
+/* The eyes tip with the head, about the neck. */
+.reaction { transform-origin: 54.2% 55.2%; }
 .iris { transform-box: fill-box; transform-origin: center; }
 .worry { opacity: 0; }
 .wrap[data-hole-mood="worried"] .worry { opacity: 1; }
 .wrap[data-hole-mood="worried"] .iris { transform: scale(.78); }
 
 @media (prefers-reduced-motion: reduce) {
-  .reaction { display: none; }
+  .reaction, .flash { display: none; }
 }
 
 @keyframes avatarFloat {

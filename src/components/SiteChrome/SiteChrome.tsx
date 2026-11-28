@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
 import { SpaceSimulation } from "@/components/SpaceSimulation/SpaceSimulation";
-import { Footer } from "@/components/Footer/Footer";
+import { Moonscape } from "@/components/Moonscape/Moonscape";
 import { Nav } from "@/components/Nav/Nav";
-import { ParallaxStars } from "@/components/ParallaxStars/ParallaxStars";
 import { Scene } from "@/components/Scene/Scene";
-import { SpaceBackground } from "@/components/SpaceBackground/SpaceBackground";
+import { Sky } from "@/components/Sky/Sky";
 
+// What every page except the home page is wrapped in: the sky, the simulation, the nav and the footer.
 export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <Scene>
-      <SpaceBackground />
-      <ParallaxStars />
+      <Sky />
       <SpaceSimulation />
       <Nav />
       {children}
-      <Footer />
+      <Moonscape links />
     </Scene>
   );
 }

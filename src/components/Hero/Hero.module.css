@@ -9,8 +9,8 @@
 
 .eyebrow {
   font-family: var(--font-pixel), monospace;
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: 1.1rem;
+  font-weight: 400;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--warm);
@@ -18,19 +18,12 @@
   animation: fadeUpC 0.7s 0.1s both;
 }
 
+/* The fill and shadow come from .title-screen in globals.css. */
 .headline {
-  font-family: var(--font-pixel), monospace;
-  font-weight: 600;
-  font-size: clamp(2.6rem, 4.8vw, 4.8rem);
-  color: var(--cream);
-  line-height: 1;
-  -webkit-text-stroke: 0;
-  paint-order: stroke fill;
+  font-size: clamp(3.4rem, 6.4vw, 6.4rem);
+  letter-spacing: 0.02em;
   animation: fadeUpC 0.7s 0.2s both;
-  margin-bottom: 0.5rem;
-  text-shadow:
-    3px 3px 0 #4b416f,
-    6px 6px 0 #0a1126;
+  margin-bottom: 0.6rem;
 }
 
 .ctaRow {
@@ -43,9 +36,9 @@
 
 .btn {
   font-family: var(--font-pixel), monospace;
-  font-weight: 800;
-  font-size: 1.1rem;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
   padding: 0.85rem 1.6rem;
   border-radius: 0;
   position: relative;
@@ -68,12 +61,12 @@
     gap: 0.7rem;
   }
   .headline {
-    font-size: clamp(2rem, 9vw, 2.6rem);
+    font-size: clamp(2.6rem, 12vw, 3.4rem);
     white-space: normal;
   }
   .eyebrow {
     white-space: normal;
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     letter-spacing: 0.18em;
   }
 }

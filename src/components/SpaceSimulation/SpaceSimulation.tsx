@@ -14,7 +14,8 @@ import { drawBlackHole } from "./draw-black-hole";
 import { drawSpace } from "./draw-space";
 import { keepHoleOnScreen, moveBlackHole } from "./move-black-hole";
 import {
-  handleObservatoryCommand, releaseSpaceCharge, startSpaceCharge, updateSpaceCharge,
+  handleObservatoryCommand, handleSpaceKeyDown, handleSpaceKeyUp,
+  releaseSpaceCharge, startSpaceCharge, updateSpaceCharge,
 } from "./nova-controls";
 import { findPlanets, measurePlanets, movePlanetElements, resetPlanetElements } from "./planets";
 import { moveSparks } from "./sparks";
@@ -249,6 +250,8 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   const onPointerCancel = () => {
     world.charge = null;
   };
+  const onKeyDown = (event: KeyboardEvent) => handleSpaceKeyDown(world, event);
+  const onKeyUp = (event: KeyboardEvent) => handleSpaceKeyUp(world, event);
   const onMouseLeave = () => mouseLeft(world);
   // The browser sends "pointerout" for every element the mouse leaves. Only
   // one with nowhere to go next (no relatedTarget) means it left the window.
@@ -290,6 +293,8 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   window.addEventListener("pointerdown", onPointerDown, { passive: true });
   window.addEventListener("pointerup", onPointerUp, { passive: true });
   window.addEventListener("pointercancel", onPointerCancel, { passive: true });
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
   window.addEventListener("pointerout", onPointerOut);
   window.addEventListener("blur", onMouseLeave);
   window.addEventListener("resize", onResize);
@@ -317,6 +322,8 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
     window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointerup", onPointerUp);
     window.removeEventListener("pointercancel", onPointerCancel);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("blur", onMouseLeave);
     window.removeEventListener("resize", onResize);

@@ -12,7 +12,53 @@ import { currentView, type World } from "./world";
 
 const INTERACTIVE_SELECTOR =
   'a, button, input, textarea, select, summary, label, pre, code, [role="button"], [data-interactive], [data-constellation-hit], .pixel-panel';
+const SPACE_IGNORE_SELECTOR =
+  'input, textarea, select, [contenteditable], [contenteditable="true"], a, button, [role="button"], summary';
 const MAX_PATROL_UFOS = 4;
+
+function isSpacebar(event: KeyboardEvent) {
+  return event.code === "Space" || event.key === " ";
+}
+
+function isHomeRoute() {
+  const path = window.location.pathname;
+  return path === "/" || path === "/index.html";
+}
+
+function isInteractiveFocus(target: EventTarget | null) {
+  if (target instanceof Element && target.closest(SPACE_IGNORE_SELECTOR)) {
+    return true;
+  }
+  const active = document.activeElement;
+  return active instanceof Element && Boolean(active.closest(SPACE_IGNORE_SELECTOR));
+}
+
+export function handleSpaceKeyDown(world: World, event: KeyboardEvent) {
+  if (!isSpacebar(event) || !isHomeRoute() || world.wantsLessMotion.matches) {
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (document.querySelector('[role="dialog"]') || isInteractiveFocus(event.target)) {
+    return;
+  }
+  event.preventDefault();
+  if (event.repeat || world.charge) {
+    return;
+  }
+  const x = world.mouseOnPage ? world.holeScreenX : world.canvas.width * 0.5;
+  const y = (world.mouseOnPage ? world.holeScreenY : world.canvas.height * 0.42) + world.cameraY;
+  world.charge = { x, y, heldSeconds: 0, lastPullSparkAt: world.now };
+}
+
+export function handleSpaceKeyUp(world: World, event: KeyboardEvent) {
+  if (!isSpacebar(event) || !world.charge) {
+    return;
+  }
+  event.preventDefault();
+  releaseSpaceCharge(world);
+}
 
 export function startSpaceCharge(world: World, event: PointerEvent) {
   if (event.button !== 0 || world.wantsLessMotion.matches) {

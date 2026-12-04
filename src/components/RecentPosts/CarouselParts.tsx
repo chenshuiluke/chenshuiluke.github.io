@@ -59,10 +59,11 @@ export function CarouselHintBar() {
     <p className={styles.hintBar}>
       <span className={styles.hintLabel}>TIP</span>
       <span className={styles.hintDesktop}>
-        CLICK SPACE FOR SHOCKWAVES · HOLD FOR NOVA · <kbd className={styles.kbd}>⌘K</kbd> COMMAND DECK
+        CLICK SKY OR PRESS <kbd className={styles.kbd}>SPACE</kbd> FOR SHOCKWAVES · HOLD FOR NOVA ·{" "}
+        <kbd className={styles.kbd}>⌘K</kbd> COMMAND DECK
       </span>
       <span className={styles.hintMobile}>
-        TAP LUKE · TAP SPACE · HOLD FOR NOVA
+        TAP LUKE · TAP SKY · HOLD FOR NOVA
       </span>
     </p>
   );

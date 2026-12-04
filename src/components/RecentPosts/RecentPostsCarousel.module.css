@@ -454,16 +454,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   margin-top: 12px;
-  padding: 0 8px;
+  padding: 0 2px;
   font-family: var(--font-mono), "JetBrains Mono", monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.11em;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-mute);
   text-align: center;
-  opacity: 0.86;
+  opacity: 0.88;
 }
 
 .hintLabel {

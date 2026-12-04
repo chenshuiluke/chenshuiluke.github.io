@@ -1,24 +1,91 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { listedPosts, listedTags } from "@/content";
-import { PostCardGrid } from "@/components/Blog/PostCardGrid";
+import type { Post } from "@/content";
+import { BlogArchiveExplorer } from "@/components/Blog/BlogArchiveExplorer";
+import { buildBlogIndexJsonLd, serializeJsonLd } from "@/components/Blog/blog-jsonld";
+import type { PostPreview } from "@/components/Blog/PostCard";
+import { TagPill } from "@/components/Blog/TagPill";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import styles from "./blog.module.css";
 
-// The blog's front page, at /blog: a heading, a button for each tag, and a
-// card for every post, newest first.
+// The blog's front page, at /blog: an editorial header, static topic archive
+// chips, and an interactive quick-filter explorer with featured showcase.
+
+const BLOG_DESCRIPTION = "Field notes on fragrance, code, games, anime and photography.";
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Field notes on fragrance, code, games, anime and photography.",
+  description: BLOG_DESCRIPTION,
+  alternates: {
+    canonical: "/blog",
+    types: { "application/rss+xml": "/rss.xml" },
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: `Blog — ${SITE_NAME}`,
+    description: BLOG_DESCRIPTION,
+    url: "/blog",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Blog — ${SITE_NAME}`,
+    description: BLOG_DESCRIPTION,
+    images: [OG_IMAGE.url],
+  },
 };
 
+const QUICK_TAG_LIMIT = 5;
+
+function toPostPreview(post: Post): PostPreview {
+  return {
+    slug: post.slug,
+    permalink: post.permalink,
+    title: post.title,
+    summary: post.summary,
+    date: post.date,
+    readingTime: post.readingTime,
+    tags: post.tags,
+    cover: post.cover,
+  };
+}
+
+function selectQuickTags(posts: Post[]): string[] {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .sort((first, second) => {
+      if (second[1] !== first[1]) {
+        return second[1] - first[1];
+      }
+      return first[0].localeCompare(second[0]);
+    })
+    .slice(0, QUICK_TAG_LIMIT)
+    .map(([tag]) => tag);
+}
+
 export default function BlogIndex() {
-  const postCount = listedPosts.length === 1 ? "1 post" : `${listedPosts.length} posts`;
+  const postPreviews = listedPosts.map(toPostPreview);
+  const quickTags = selectQuickTags(listedPosts);
+  const jsonLd = serializeJsonLd(buildBlogIndexJsonLd(listedPosts));
 
   return (
     <main className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <header className={styles.indexHeader}>
-        <div className={styles.kicker}>Field Notes</div>
+        <div className={`pixel-chip ${styles.kickerChip}`}>
+          <span className={styles.kickerStar} aria-hidden="true">✦</span>
+          Field Notes
+        </div>
         <h1 className={`title-screen ${styles.title}`}>
           Perfume notes and <em>patch notes.</em>
         </h1>
@@ -27,24 +94,19 @@ export default function BlogIndex() {
           rituals that tie it all together.
         </p>
         {listedTags.length > 0 && (
-          <ul className={styles.tagBar}>
-            {listedTags.map((tag) => (
-              <li key={tag}>
-                <Link href={`/blog/tags/${encodeURIComponent(tag)}`} className="pixel-button">
-                  {tag}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <nav className={styles.tagNav} aria-label="Browse topic archive pages">
+            <ul className={styles.tagBar}>
+              {listedTags.map((tag) => (
+                <li key={tag}>
+                  <TagPill tag={tag} />
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </header>
 
-      <div className={styles.indexHead}>
-        <h2 className={styles.indexHeadTitle}>All essays</h2>
-        <span className={styles.postCount}>{postCount}</span>
-      </div>
-
-      <PostCardGrid posts={listedPosts} />
+      <BlogArchiveExplorer posts={postPreviews} quickTags={quickTags} />
     </main>
   );
 }

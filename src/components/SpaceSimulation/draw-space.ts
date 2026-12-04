@@ -9,6 +9,7 @@ import { stretchNearHole } from "@/lib/black-hole";
 import { drawEmbers, drawFireball, isFlying } from "@/lib/comets";
 import { drawMissile } from "@/lib/missiles";
 import { isNearView } from "@/lib/screen";
+import { drawChargeReticle, drawShockwaves } from "@/lib/shockwaves";
 import { drawTornPlanet } from "@/lib/torn-planet";
 import { drawUfo } from "@/lib/ufo-art";
 import { drawSparks } from "./sparks";
@@ -37,6 +38,10 @@ export function drawSpace(world: World) {
   drawComets(world);
   for (const torn of world.tornPlanets) {
     drawTornPlanet(context, torn, world.hole);
+  }
+  drawShockwaves(context, world.shockwaves);
+  if (world.charge) {
+    drawChargeReticle(context, world.charge, world.now, world.cosmosTheme);
   }
   drawSparks(world);
 

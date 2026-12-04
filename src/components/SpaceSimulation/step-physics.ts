@@ -257,7 +257,7 @@ function stepComets(world: World) {
 // Launches a comet from off screen, aimed near one of the planets. `launchIn` is how long it waits first.
 export function launchNewComet(world: World, launchIn: number) {
   const planetBodies = world.planets.map((planet) => planet.body);
-  return launchComet(currentView(world), planetBodies, launchIn);
+  return launchComet(currentView(world), planetBodies, launchIn, world.cosmosTheme);
 }
 
 // Planets and comets that the hole is stretching throw off sparks, a few

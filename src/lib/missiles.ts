@@ -121,14 +121,25 @@ export function drawMissile(context: CanvasRenderingContext2D, missile: Missile,
   context.restore();
 }
 
-// After a hit: twelve square sparks in a ring that spreads outward and fades.
+// After a hit: an outer ring of twelve cyan/violet sparks plus a fast-fading bright inner shockwave ring.
 function drawSparkRing(context: CanvasRenderingContext2D, secondsSinceHit: number) {
-  context.globalAlpha = Math.max(0, 1 - secondsSinceHit / SECONDS_OF_SPARKS);
-  const ringRadius = 22 + secondsSinceHit * 170;
+  const fade = Math.max(0, 1 - secondsSinceHit / SECONDS_OF_SPARKS);
+  context.globalAlpha = fade;
+  const ringRadius = 22 + secondsSinceHit * 175;
   for (let i = 0; i < 12; i++) {
     const angle = i * Math.PI / 6;
-    context.fillStyle = i % 2 === 0 ? "#dd9aff" : "#9cfbff";
-    context.fillRect(Math.round(Math.cos(angle) * ringRadius), Math.round(Math.sin(angle) * ringRadius), 5, 5);
+    context.fillStyle = i % 2 === 0 ? "#b8a3ff" : "#67d4f6";
+    context.fillRect(Math.round(Math.cos(angle) * ringRadius) - 2, Math.round(Math.sin(angle) * ringRadius) - 2, 5, 5);
+  }
+  const innerFade = Math.max(0, 1 - secondsSinceHit / (SECONDS_OF_SPARKS * 0.55));
+  if (innerFade > 0) {
+    context.globalAlpha = innerFade;
+    const innerRadius = 14 + secondsSinceHit * 115;
+    context.fillStyle = "#f2ffff";
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4 + 0.2;
+      context.fillRect(Math.round(Math.cos(angle) * innerRadius) - 1, Math.round(Math.sin(angle) * innerRadius) - 1, 3, 3);
+    }
   }
 }
 
@@ -138,17 +149,17 @@ function drawFlyingMissile(context: CanvasRenderingContext2D, missile: Missile, 
   context.rotate(Math.atan2(missile.body.speedY, missile.body.speedX));
   // The tail is 0, 3 or 6 pixels longer, changing 18 times a second.
   const extraTail = (Math.floor(now * 18) % 3) * 3;
-  // Tail: a violet outer flame with a cyan streak down its middle.
-  context.fillStyle = "#8453cf";
+  // Tail: a cosmic-violet outer flame with a celestial-cyan streak down its middle.
+  context.fillStyle = "#7c5ee0";
   context.fillRect(-28 - extraTail, -3, 26 + extraTail, 6);
-  context.fillStyle = "#67eaff";
+  context.fillStyle = "#67d4f6";
   context.fillRect(-20 - extraTail, -1, 22 + extraTail, 2);
-  // Head: a cyan block with a near-white tip.
+  // Head: a cyan block with an ice-white tip.
   context.fillRect(-6, -4, 8, 8);
   context.fillStyle = "#f4ffff";
   context.fillRect(-3, -2, 10, 4);
   // Two small violet fins.
-  context.fillStyle = "#d5a1ff";
+  context.fillStyle = "#c4b0ff";
   context.fillRect(-8, -6, 3, 3);
   context.fillRect(-8, 3, 3, 3);
 }

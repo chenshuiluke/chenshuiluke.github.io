@@ -14,6 +14,7 @@
 // The simulation calls these from step-physics.ts (moving) and draw-space.ts
 // (drawing), both in src/components/SpaceSimulation/. Gravity moves the
 // comet's body like any other: see gravity.ts.
+import type { CosmosTheme } from "./cosmos-theme";
 import type { Body } from "./gravity";
 import { createCanvas, ditherThreshold, keepBetween, type Rgb } from "./pixel-art";
 import { isNearView, randomPointOutsideView, type View } from "./screen";
@@ -56,8 +57,13 @@ export type Comet = {
   lastEmberNumber: number; // Embers are numbered from 0 in the order they are born. This is the newest one born so far.
 };
 
-// The colours a comet can be: ember, amber, emerald, ice, violet, rose.
-const COMET_HUES = [18, 38, 150, 192, 265, 325];
+// Theme-curated comet hues harmonized with observatory, aurora, and supernova palettes.
+const COMET_HUES: Record<CosmosTheme, number[]> = {
+  observatory: [18, 40, 166, 196, 258, 338],
+  aurora: [152, 174, 194, 214, 260, 138],
+  supernova: [8, 22, 38, 344, 318, 48],
+  eclipse: [42, 48, 36, 254, 52, 28],
+};
 const COMET_MASS = 0.15; // Almost nothing: comets are pulled by planets but barely pull back.
 const LAUNCH_MARGIN = 48; // Comets start this many pixels off screen.
 const SLOWEST_LAUNCH = 90; // pixels per second
@@ -68,7 +74,12 @@ const TRAIL_SECONDS = 1.4;
 
 // Starts a new comet just off screen, aimed across the screen.
 // `planets` are the things it might aim near. `launchIn` is how long it waits before setting off.
-export function launchComet(view: View, planets: Body[], launchIn: number): Comet {
+export function launchComet(
+  view: View,
+  planets: Body[],
+  launchIn: number,
+  theme: CosmosTheme = "observatory",
+): Comet {
   const start = randomPointOutsideView(view, LAUNCH_MARGIN);
 
   // Aim at a random point in the middle of the screen...
@@ -87,12 +98,13 @@ export function launchComet(view: View, planets: Body[], launchIn: number): Come
   const distance = Math.hypot(gapX, gapY);
   const speed = SLOWEST_LAUNCH + Math.random() * (FASTEST_LAUNCH - SLOWEST_LAUNCH);
   const angleDegrees = Math.atan2(gapY, gapX) * 180 / Math.PI;
+  const hues = COMET_HUES[theme];
   return {
     body: { x: start.x, y: start.y, speedX: gapX / distance * speed, speedY: gapY / distance * speed, mass: COMET_MASS },
     launchIn,
     age: 0,
     endedAt: Infinity,
-    hue: COMET_HUES[Math.floor(Math.random() * COMET_HUES.length)],
+    hue: hues[Math.floor(Math.random() * hues.length)],
     trail: [{ x: start.x, y: start.y, angleDegrees, time: 0 }],
     embers: [],
     lastEmberNumber: -1,
@@ -363,16 +375,24 @@ export function drawFireball(
   context.save();
   context.imageSmoothingEnabled = false;
 
-  // The streak: a dot at every third remembered position, newest first,
-  // fading out. That is about half a second of the comet's path.
+  // The streak: a tapered trail of pixel dots behind the head, newest first,
+  // with an incandescent core right behind the fireball.
   context.globalCompositeOperation = "lighter";
   const dotSize = Math.max(2, Math.round(4 * scale));
   let dotsDrawn = 0;
   for (let i = comet.trail.length - 1; i >= 0 && dotsDrawn < STREAK_DOTS; i -= 3) {
     const brightness = 1 - dotsDrawn / STREAK_DOTS;
-    context.globalAlpha = brightness * 0.8;
-    context.fillStyle = `hsl(${comet.hue} 100% ${60 + brightness * 35}%)`;
-    context.fillRect(Math.round(comet.trail[i].x - dotSize / 2), Math.round(comet.trail[i].y - dotSize / 2), dotSize, dotSize);
+    const stepSize = dotsDrawn < 5 ? dotSize + 2 : dotSize;
+    const dotX = Math.round(comet.trail[i].x - stepSize / 2);
+    const dotY = Math.round(comet.trail[i].y - stepSize / 2);
+    context.globalAlpha = brightness * 0.85;
+    context.fillStyle = `hsl(${comet.hue} 100% ${62 + brightness * 34}%)`;
+    context.fillRect(dotX, dotY, stepSize, stepSize);
+    if (dotsDrawn < 4) {
+      context.globalAlpha = brightness * 0.9;
+      context.fillStyle = "#fffcf0";
+      context.fillRect(Math.round(comet.trail[i].x - 1), Math.round(comet.trail[i].y - 1), 2, 2);
+    }
     dotsDrawn++;
   }
 

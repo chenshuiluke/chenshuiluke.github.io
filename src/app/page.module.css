@@ -9,73 +9,137 @@
  * lower one. The full list of layers is at the top of globals.css.
  */
 
+.main {
+  position: relative;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .planetStart {
   position: absolute;
   /* Clicks pass straight through to whatever is behind the planet. */
   pointer-events: none;
 }
 
-/* The two far-away ones: small or low, behind everything, no shadow. */
+/* The two far-away ones: small or low, behind everything, subtle depth veil. */
 .smallMoon {
-  top: 14%;
+  top: 13%;
   left: 38%;
-  width: 46px;
+  width: 48px;
   z-index: 5;
-  opacity: 0.7;
+  opacity: 0.78;
+  --planet-filter: drop-shadow(0 0 10px var(--glow-cyan));
 }
 .volcanic {
   bottom: 9%;
-  left: 7%;
-  width: 208px;
+  left: 6%;
+  width: 212px;
   z-index: 3;
+  --planet-filter:
+    drop-shadow(0 10px 18px rgba(4, 8, 20, 0.7))
+    drop-shadow(0 0 16px var(--glow-warm));
 }
 
-/* The four near ones cast a soft shadow. The shadow has to follow the planet
-   as gravity moves it, so it is handed down as a setting that
-   PixelPlanet.module.css applies to the planet itself, not to this box. */
+/* The four near ones cast a soft shadow and faint atmospheric aura synced to the active theme.
+   The filter follows each planet as gravity moves it via PixelPlanet.module.css. */
 .gold,
 .jade,
 .moon,
 .ocean {
   z-index: 11;
-  --planet-filter: drop-shadow(0 6px 12px #03091780) drop-shadow(0 0 12px #b0ceff16);
 }
 .gold {
-  top: 18%;
+  top: 16%;
   left: 2%;
-  width: 184px;
+  width: 188px;
+  --planet-filter:
+    drop-shadow(0 10px 18px rgba(4, 8, 20, 0.72))
+    drop-shadow(0 0 18px var(--glow-gold));
 }
 .jade {
-  top: 26%;
-  right: 1%;
-  width: 184px;
+  top: 24%;
+  right: 1.5%;
+  width: 186px;
+  --planet-filter:
+    drop-shadow(0 10px 18px rgba(4, 8, 20, 0.72))
+    drop-shadow(0 0 18px var(--glow-cyan));
 }
 .moon {
-  top: 62%;
-  right: 20%;
-  width: 112px;
+  top: 63%;
+  right: 18%;
+  width: 114px;
+  --planet-filter:
+    drop-shadow(0 8px 16px rgba(4, 8, 20, 0.68))
+    drop-shadow(0 0 14px var(--glow-cyan));
 }
 .ocean {
-  bottom: 7%;
+  bottom: 6%;
   right: 2%;
-  width: 208px;
+  width: 212px;
+  --planet-filter:
+    drop-shadow(0 10px 20px rgba(4, 8, 20, 0.74))
+    drop-shadow(0 0 18px var(--glow-violet));
 }
 
-/* Phones: everything smaller, so the planets do not crowd the words. */
-@media (max-width: 540px) {
+/* Tablets: pull planets slightly outward so they frame the headline and blog showcase. */
+@media (max-width: 900px) {
+  .gold {
+    top: 14%;
+    left: -1%;
+    width: 148px;
+  }
+  .jade {
+    top: 22%;
+    right: -1%;
+    width: 148px;
+  }
+  .moon {
+    top: 65%;
+    right: 6%;
+    width: 96px;
+  }
   .volcanic {
-    bottom: 8%;
-    left: 0;
-    width: 162px;
+    width: 180px;
+  }
+  .ocean {
+    width: 180px;
+  }
+}
+
+/* Phones: everything smaller, so the planets frame rather than crowd the words. */
+@media (max-width: 540px) {
+  .smallMoon {
+    top: 11%;
+    left: 20%;
+    width: 38px;
+  }
+  .volcanic {
+    bottom: 7%;
+    left: -2%;
+    width: 148px;
   }
   .gold,
   .jade {
-    width: 112px;
+    width: 104px;
+  }
+  .gold {
+    top: 12%;
+    left: -2%;
+  }
+  .jade {
+    top: 20%;
+    right: -2%;
   }
   .moon {
-    width: 82px;
+    top: 60%;
+    right: 4%;
+    width: 76px;
   }
   .ocean {
-    width: 162px;
+    bottom: 5%;
+    right: -2%;
+    width: 148px;
   }
 }

@@ -1,122 +1,423 @@
-/* The "From the blog" box on the home page. The box itself (border,
-   background, shadow) comes from .pixel-panel in globals.css. */
-.section {
+/* The "From the blog" observatory showcase card on the home page.
+   Extends .pixel-panel in globals.css with subtle pixel corner highlights,
+   a live auto-advance bar, metadata chips, and crisp tactile controls. */
+.carouselWrap {
   position: relative;
-  /* Above the comets and planets. The layers are listed in globals.css. */
   z-index: 18;
-  width: min(600px, 92vw);
-  margin: 2.5rem auto 0;
-  color: var(--cream);
+  width: min(640px, 92vw);
+  margin: 1.8rem auto 0;
+  perspective: 1100px;
+  animation: panelEnter var(--duration-slow) var(--ease-snappy) 420ms both;
 }
 
-/* The top strip: "From the blog" on the left, "All posts" on the right. */
+.section {
+  position: relative;
+  width: 100%;
+  color: var(--cream);
+  transition:
+    border-color var(--duration-mid) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy),
+    transform 180ms var(--ease-snappy);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .section {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    will-change: transform;
+  }
+}
+
+.section:hover {
+  border-color: var(--border-highlight);
+  box-shadow: var(--shadow-panel-hover);
+}
+
+/* Cursor-reactive surface sheen following --mx / --my on pointer hover. */
+.spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 0%),
+    var(--glow-cyan),
+    transparent 68%
+  );
+  transition: opacity var(--duration-mid) var(--ease-snappy);
+}
+
+.section:hover .spotlight {
+  opacity: 0.24;
+}
+
+/* Crisp pixel corner ticks on the top-left and top-right of the panel. */
+.section::before,
+.section::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-top: 2px solid var(--gold);
+  opacity: 0.72;
+  transition: opacity var(--duration-mid) var(--ease-snappy);
+}
+
+.section::before {
+  left: -2px;
+  border-left: 2px solid var(--gold);
+}
+
+.section::after {
+  right: -2px;
+  border-right: 2px solid var(--gold);
+}
+
+.section:hover::before,
+.section:hover::after {
+  opacity: 1;
+}
+
+/* Top strip: themed pixel planet + status light + "From the blog" on left, "All posts" on right. */
 .header {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 20px;
-  border-bottom: 2px solid var(--rule);
+  padding: 4px 22px;
+  background: rgba(18, 29, 54, 0.52);
+  border-bottom: 1px solid var(--border-subtle);
   font-family: var(--font-pixel), monospace;
-  color: var(--warm);
+  color: var(--warm-bright);
 }
+
+.headerTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.planetGlyph {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px var(--glow-warm));
+  transition: transform var(--duration-mid) var(--ease-snappy);
+}
+
+.section:hover .planetGlyph {
+  transform: scale(1.12);
+}
+
+.planetGlyphLive {
+  animation: glyphBob 4.2s ease-in-out infinite alternate;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  transition: background var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+.statusLive {
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  animation: livePulse 2.4s ease-in-out infinite;
+}
+
+.statusPaused {
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--glow-gold);
+}
+
 .header h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
-.header a,
+
+.allLink,
 .read {
   display: inline-flex;
   align-items: center;
   /* 44 pixels is the smallest size a finger can tap reliably. */
   min-height: 44px;
-  color: var(--warm);
-  font-size: 1.1rem;
-  letter-spacing: 0.04em;
+  color: var(--warm-bright);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.12rem;
+  letter-spacing: 0.06em;
   text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-snappy);
 }
 
-/* One post. Tall enough for the longest summary, so the box does not change
-   height from one post to the next. The link sits at the bottom; any spare
-   height falls above it. */
+.linkArrow,
+.readArrow {
+  display: inline-block;
+  transition: transform var(--duration-fast) var(--ease-snappy);
+}
+
+.allLink:hover .linkArrow {
+  transform: translate(2px, -2px);
+}
+
+.read:hover .readArrow {
+  transform: translateX(5px);
+}
+
+/* Auto-advance progress track directly beneath the header strip. */
+.progressTrack {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  background: rgba(4, 8, 20, 0.72);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--warm), var(--gold-bright));
+  box-shadow: 0 0 10px var(--glow-warm);
+  animation: progressFill linear forwards;
+}
+
+.progressPaused {
+  animation-play-state: paused;
+}
+
+/* One post preview slide. Fixed min-height keeps card height steady across slides. */
 .card {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  min-height: 190px;
-  padding: 22px 24px 8px;
-  animation: reveal 420ms ease-out both;
+  min-height: 224px;
+  padding: 20px 24px 10px;
+  animation: reveal 420ms var(--ease-snappy) both;
 }
-.title {
-  margin: 0 0 12px;
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.metaText {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-pixel), monospace;
-  font-size: clamp(1.45rem, 4.4vw, 1.9rem);
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  text-shadow: 2px 2px #30294e;
+  font-size: 0.96rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
 }
+
+.metaText time,
+.metaText span {
+  white-space: nowrap;
+}
+
+.metaDivider {
+  color: var(--warm);
+  font-size: 0.75em;
+}
+
+.tagList {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tagChip {
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: 0.88rem;
+  letter-spacing: 0.1em;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-family: var(--font-pixel), monospace;
+  font-size: clamp(1.5rem, 4.2vw, 2rem);
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: 0.02em;
+  color: var(--cream);
+  text-shadow: 2px 2px 0 rgba(7, 13, 25, 0.92);
+}
+
 .title a {
   color: inherit;
   text-decoration: none;
-}
-.summary {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--ink-soft);
-}
-.read {
-  font-family: var(--font-pixel), monospace;
-  gap: 10px;
-  margin-top: auto;
-  align-self: flex-start;
+  transition: color var(--duration-fast) var(--ease-snappy);
 }
 
-/* The bottom strip: Pause, the "01 / 03" counter, and the two arrows. */
+.summary {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.64;
+  color: var(--ink-soft);
+}
+
+.read {
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  align-self: flex-start;
+  color: var(--gold);
+}
+
+/* Bottom telemetry bar: pause toggle, interactive pixel pips, counter, and step buttons. */
 .controls {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 16px 12px;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(6, 10, 22, 0.44);
+  border-top: 1px solid var(--border-subtle);
   font-family: var(--font-pixel), monospace;
 }
-/* Smaller cousins of .pixel-button in globals.css. */
-.controls button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  background: #1c2b46;
-  border: 1px solid var(--panel-border);
-  box-shadow: inset 0 2px #354868, 2px 2px var(--pixel-shadow);
+
+.pauseButton,
+.stepButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--surface-elevated);
+  border: 2px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 2px 2px 0 var(--pixel-shadow);
   color: var(--cream);
   font: inherit;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
+  font-size: 0.96rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    background var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy);
+}
+
+.stepButton {
+  padding: 0;
+  font-size: 1.08rem;
+}
+
+.pauseIcon {
+  font-size: 0.72rem;
+  color: var(--gold);
+}
+
+.pauseButton:hover,
+.stepButton:hover {
+  border-color: var(--gold);
+  background: var(--surface-chip-hover);
+  color: var(--hover-cream);
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 170, 0.3),
+    3px 3px 0 var(--pixel-shadow),
+    0 0 12px var(--glow-gold);
+}
+
+.pauseButton:active,
+.stepButton:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pixel-shadow);
+}
+
+.pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.pipButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
   cursor: pointer;
 }
+
+.pipBar {
+  display: block;
+  width: 12px;
+  height: 5px;
+  background: var(--border-subtle);
+  transition:
+    width var(--duration-mid) var(--ease-snappy),
+    background var(--duration-mid) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy);
+}
+
+.pipButton:hover .pipBar {
+  background: var(--border-highlight);
+}
+
+.pipActive .pipBar {
+  width: 24px;
+  background: linear-gradient(90deg, var(--warm), var(--gold-bright));
+  box-shadow: 0 0 8px var(--glow-warm);
+}
+
 .counter {
   margin-left: auto;
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
-  color: #abbad2;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-mute);
   white-space: nowrap;
+}
+
+.navButtons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .section a:hover {
   color: var(--hover-cream);
 }
-.controls button:hover {
-  background: #30405e;
-}
+
 .section a:focus-visible,
 .controls button:focus-visible {
-  outline: 2px solid var(--warm);
+  outline: 2px solid var(--gold-bright);
   outline-offset: 3px;
 }
 
-/* How each post arrives: it fades in while sliding up a little. */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes reveal {
   from {
     opacity: 0;
@@ -128,22 +429,134 @@
   }
 }
 
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Ultra-clean observatory interactive hint line below the showcase card. */
+.hintBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 8px;
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  text-align: center;
+  opacity: 0.86;
+}
+
+.hintLabel {
+  padding: 2px 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-chip);
+  color: var(--cyan-soft);
+  font-weight: 600;
+}
+
+.hintMobile {
+  display: none;
+}
+
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--border-warm);
+  background: var(--surface-chip);
+  color: var(--gold-bright);
+  font-family: inherit;
+  font-size: 0.95em;
+}
+
 /* Phones. */
 @media (max-width: 540px) {
-  .card {
-    min-height: 210px;
-    padding: 18px 18px 6px;
+  .carouselWrap {
+    margin-top: 1.6rem;
+  }
+  .hintDesktop {
+    display: none;
+  }
+  .hintMobile {
+    display: inline;
+  }
+  .hintBar {
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
   }
   .header {
-    padding-inline: 16px;
+    padding: 4px 16px;
+  }
+  .card {
+    min-height: 236px;
+    padding: 16px 16px 8px;
   }
   .controls {
     gap: 6px;
-    padding-inline: 12px;
+    padding: 8px 12px;
+  }
+  .pauseButton {
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .pips {
+    margin-left: 0;
+  }
+  .pipBar {
+    width: 9px;
+  }
+  .pipActive .pipBar {
+    width: 18px;
+  }
+  .counter {
+    font-size: 0.92rem;
   }
 }
+
+@keyframes glyphBob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@media (hover: none) {
+  .spotlight {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .carouselWrap,
+  .section,
+  .card,
+  .statusLive,
+  .planetGlyphLive {
     animation: none;
+  }
+  .progressTrack,
+  .spotlight {
+    display: none;
   }
 }

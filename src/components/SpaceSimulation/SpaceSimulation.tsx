@@ -3,14 +3,19 @@
 import { useEffect, useRef } from "react";
 import { holeOnScreen } from "@/lib/black-hole";
 import { HOLE_PICTURE_HEIGHT, HOLE_PICTURE_WIDTH } from "@/lib/black-hole-art";
+import { observeCosmosTheme, observeObservatoryCommand, scheduleIdle } from "@/lib/cosmos-theme";
 import { SECONDS_PER_STEP } from "@/lib/gravity";
 import { PHONE_WIDTH } from "@/lib/screen";
+import { moveShockwaves } from "@/lib/shockwaves";
 import { createUfo } from "@/lib/ufos";
 import { findAvatar, measureAvatar, restAvatar, updateAvatar } from "./avatar-camera";
 import { bendText, findWords, measureWords, unbendText } from "./bend-text";
 import { drawBlackHole } from "./draw-black-hole";
 import { drawSpace } from "./draw-space";
 import { keepHoleOnScreen, moveBlackHole } from "./move-black-hole";
+import {
+  handleObservatoryCommand, releaseSpaceCharge, startSpaceCharge, updateSpaceCharge,
+} from "./nova-controls";
 import { findPlanets, measurePlanets, movePlanetElements, resetPlanetElements } from "./planets";
 import { moveSparks } from "./sparks";
 import { launchNewComet, shedSparks, stepPhysics } from "./step-physics";
@@ -80,7 +85,9 @@ function frame(world: World, milliseconds: number) {
     world.secondsOwed -= SECONDS_PER_STEP;
   }
   shedSparks(world); // step-physics.ts
+  updateSpaceCharge(world, secondsPassed);
   moveSparks(world, secondsPassed); // sparks.ts
+  world.shockwaves = moveShockwaves(world.shockwaves, secondsPassed);
 
   // Measuring where things are on the page is slow, so it is done only after something may have moved.
   if (world.layoutChanged) {
@@ -119,6 +126,8 @@ function measurePage(world: World) {
 function resetWorld(world: World) {
   resetPlanetElements(world);
   world.sparks = [];
+  world.shockwaves = [];
+  world.charge = null;
   world.tornPlanets = [];
   world.swallowedPieces = [];
   world.paintedPiecesStep = -1;
@@ -164,6 +173,8 @@ function pauseOrResume(world: World) {
     return;
   }
   world.mouseOnPage = false;
+  world.charge = null;
+  world.secondsOwed = 0;
   world.holeCanvas.style.opacity = "0";
   // Zero tells the sky to stop bending round the hole.
   holeOnScreen.ringRadius = 0;
@@ -211,6 +222,7 @@ function mouseMoved(world: World, event: PointerEvent) {
 
 function mouseLeft(world: World) {
   world.mouseOnPage = false;
+  world.charge = null;
   world.wanderPicksAgainAt = 0;
   delete world.scene.dataset.blackHoleActive;
 }
@@ -232,6 +244,11 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   const onScroll = () => pageScrolled(world);
   const onResize = () => windowResized(world);
   const onMouseMove = (event: PointerEvent) => mouseMoved(world, event);
+  const onPointerDown = (event: PointerEvent) => startSpaceCharge(world, event);
+  const onPointerUp = () => releaseSpaceCharge(world);
+  const onPointerCancel = () => {
+    world.charge = null;
+  };
   const onMouseLeave = () => mouseLeft(world);
   // The browser sends "pointerout" for every element the mouse leaves. Only
   // one with nowhere to go next (no relatedTarget) means it left the window.
@@ -270,14 +287,26 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
   world.wantsLessMotion.addEventListener("change", onMotionSettingChange);
   // "passive" promises the browser these handlers will not block scrolling, which keeps scrolling smooth.
   window.addEventListener("pointermove", onMouseMove, { passive: true });
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("pointerup", onPointerUp, { passive: true });
+  window.addEventListener("pointercancel", onPointerCancel, { passive: true });
   window.addEventListener("pointerout", onPointerOut);
   window.addEventListener("blur", onMouseLeave);
   window.addEventListener("resize", onResize);
   window.addEventListener("scroll", onScroll, { passive: true });
+  const stopThemeWatch = observeCosmosTheme((nextTheme) => {
+    world.cosmosTheme = nextTheme;
+    world.paintedSwirlStep = -1;
+  });
+  const stopCommandWatch = observeObservatoryCommand((action) => {
+    handleObservatoryCommand(world, action);
+  });
 
   // Stopping: undo everything above, and put the page back as it was.
   return () => {
     cancelAnimationFrame(world.bookedFrame);
+    stopThemeWatch();
+    stopCommandWatch();
     sizeWatcher.disconnect();
     contentWatcher.disconnect();
     scene.removeEventListener("animationend", onLayoutMayHaveChanged);
@@ -285,6 +314,9 @@ function startSimulation(scene: HTMLElement, canvas: HTMLCanvasElement, holeCanv
     document.removeEventListener("visibilitychange", onVisibilityChange);
     world.wantsLessMotion.removeEventListener("change", onMotionSettingChange);
     window.removeEventListener("pointermove", onMouseMove);
+    window.removeEventListener("pointerdown", onPointerDown);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
     window.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("blur", onMouseLeave);
     window.removeEventListener("resize", onResize);
@@ -303,8 +335,8 @@ export function SpaceSimulation() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const holeCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Runs once, when the page has been put on screen. React calls the function
-  // that startSimulation returns when the page is left.
+  // Defers heavy simulation bootstrap (sprite sheet painting, layout reads, rAF loop)
+  // until after first paint so initial hero paint and LCP stay unobstructed.
   useEffect(() => {
     const canvas = canvasRef.current;
     const holeCanvas = holeCanvasRef.current;
@@ -313,7 +345,16 @@ export function SpaceSimulation() {
     if (!canvas || !holeCanvas || !scene) {
       return;
     }
-    return startSimulation(scene, canvas, holeCanvas);
+    let stopSimulation: (() => void) | undefined;
+    const cancelStart = scheduleIdle(() => {
+      stopSimulation = startSimulation(scene, canvas, holeCanvas);
+    }, 150);
+    return () => {
+      cancelStart();
+      if (stopSimulation) {
+        stopSimulation();
+      }
+    };
   }, []);
 
   return (

@@ -2,15 +2,34 @@
   position: relative;
   /* Above the comets and planets. The layers are listed in globals.css. */
   z-index: 18;
-  max-width: 92vw;
+  width: min(760px, 92vw);
   margin: 0 auto;
-  /* Leaves room for the strip at the top of the page. */
-  padding-top: max(110px, 13vh);
+  /* Leaves room for the top observatory nav strip. */
+  padding-top: max(106px, 12vh);
   text-align: center;
 }
 
-/* How the three pieces below arrive when the page loads: each fades in while
-   sliding up a little, one after the other. */
+/* Soft radial cosmic spotlight behind the hero focal stack so the pixel
+   display typography and deck stay legible even when comets or nebula pass behind. */
+.intro::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(740px, 100vw);
+  height: 380px;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(6, 11, 22, 0.78) 0%,
+    rgba(9, 15, 31, 0.5) 48%,
+    transparent 76%
+  );
+}
+
+/* Choreographed arrival: each piece slides up crisply in sequence. */
 @keyframes fadeUp {
   from {
     opacity: 0;
@@ -22,41 +41,181 @@
   }
 }
 
-/* The small orange line above the greeting. */
+/* Pixel-framed telemetry badge above the greeting (extends .pixel-chip). */
 .eyebrow {
-  font-family: var(--font-pixel), monospace;
-  font-size: 1.1rem;
-  font-weight: 400;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--warm);
-  margin-bottom: 0.5rem;
-  animation: fadeUp 0.7s 0.1s both;
+  margin: 0 auto 1rem;
+  padding: 6px 14px;
+  border-color: var(--border-warm);
+  background: var(--surface-panel);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-top),
+    3px 3px 0 var(--pixel-shadow),
+    0 0 18px var(--glow-warm);
+  color: var(--gold-bright);
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+  animation: fadeUp var(--duration-slow) var(--ease-snappy) 80ms both;
+  transition:
+    border-color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy),
+    transform var(--duration-fast) var(--ease-snappy);
 }
 
-/* The greeting. Its fill and shadow come from .title-screen in globals.css. */
+.eyebrow:hover {
+  border-color: var(--gold-bright);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-top),
+    4px 4px 0 var(--pixel-shadow),
+    0 0 24px var(--glow-cyan);
+  transform: translateY(-1px);
+}
+
+.eyebrowDot {
+  width: 6px;
+  height: 6px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  flex-shrink: 0;
+  animation: eyebrowPulse 2.8s ease-in-out infinite;
+}
+
+.eyebrowSpark {
+  color: var(--warm-bright);
+  font-size: 0.9em;
+  display: inline-block;
+  transition: transform var(--duration-mid) var(--ease-snappy);
+}
+
+.eyebrow:hover .eyebrowSpark {
+  transform: rotate(90deg) scale(1.15);
+}
+
+/* The greeting. Its four-band warm fill and radiance come from .title-screen in globals.css. */
 .headline {
-  font-size: clamp(3.4rem, 6.4vw, 6.4rem);
+  font-size: clamp(3.3rem, 6.6vw, 6.5rem);
   letter-spacing: 0.02em;
-  margin-bottom: 0.6rem;
-  animation: fadeUp 0.7s 0.2s both;
+  margin-bottom: 0.85rem;
+  animation: fadeUp var(--duration-slow) var(--ease-snappy) 160ms both;
 }
 
-/* The row holding the Contact button, which is .pixel-button-primary from globals.css. */
+/* Concise editorial deck bridging the greeting and calls to action. */
+.deck {
+  max-width: 48ch;
+  margin: 0 auto;
+  font-size: clamp(0.98rem, 1.5vw, 1.12rem);
+  line-height: 1.62;
+  color: var(--ink-soft);
+  text-shadow: 0 2px 12px rgba(4, 8, 20, 0.9);
+  animation: fadeUp var(--duration-slow) var(--ease-snappy) 240ms both;
+}
+
+/* Primary + secondary calls to action. */
 .buttonRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  margin-top: 1.2rem;
-  animation: fadeUp 0.7s 0.35s both;
+  gap: 14px;
+  margin-top: 1.5rem;
+  animation: fadeUp var(--duration-slow) var(--ease-snappy) 320ms both;
+}
+
+.secondaryCta {
+  padding: 0.85rem 1.45rem;
+  font-size: 1.32rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.secondaryCta:hover {
+  border-color: var(--cyan-soft);
+  box-shadow:
+    inset 0 2px 0 var(--bevel-top),
+    5px 5px 0 var(--pixel-shadow),
+    0 0 20px var(--glow-cyan);
+}
+
+.ctaSpark,
+.ctaArrow {
+  display: inline-block;
+  transition: transform var(--duration-fast) var(--ease-snappy);
+}
+
+.buttonRow :global(.pixel-button-primary):hover .ctaSpark {
+  transform: rotate(22deg) scale(1.15);
+}
+
+.secondaryCta:hover .ctaArrow {
+  transform: translateX(4px);
+}
+
+/* Subtle observatory starlight rule transitioning cleanly into RecentPosts. */
+.starDivider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(260px, 60vw);
+  margin: 2rem auto 0;
+  opacity: 0.72;
+  animation: fadeUp var(--duration-slow) var(--ease-snappy) 380ms both;
+}
+
+.starLine {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--warm), transparent);
+}
+
+.starGem {
+  color: var(--gold-bright);
+  font-size: 0.65rem;
+  text-shadow: 0 0 10px var(--glow-gold);
+}
+
+@keyframes eyebrowPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyebrowDot {
+    animation: none;
+  }
 }
 
 /* Small phones. */
-@media (max-width: 480px) {
+@media (max-width: 540px) {
+  .intro {
+    padding-top: max(92px, 11vh);
+  }
   .headline {
-    font-size: clamp(2.6rem, 12vw, 3.4rem);
+    font-size: clamp(2.65rem, 12.5vw, 3.5rem);
   }
   .eyebrow {
+    font-size: 0.94rem;
+    letter-spacing: 0.14em;
+    padding: 5px 11px;
+  }
+  .deck {
     font-size: 0.95rem;
-    letter-spacing: 0.18em;
+    max-width: 34ch;
+  }
+  .buttonRow {
+    gap: 12px;
+    margin-top: 1.25rem;
+  }
+  .secondaryCta {
+    font-size: 1.2rem;
+    padding: 0.78rem 1.3rem;
   }
 }

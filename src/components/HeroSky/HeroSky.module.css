@@ -8,9 +8,10 @@
 }
 
 /* The constellation lines fill the section: centred, and as large as will
-   fit. Sky.tsx draws a star on every corner of these lines, and works out
-   the same placement with its own sums (see drawConstellationStars). If the
-   placement here changes, change it there too. */
+   fit. Sky draws a star on every corner of these lines, and works out
+   the same placement with its own sums (see drawConstellationStars).
+   pointer-events stays none on the SVG so only each constellation hitArea
+   captures interaction, never blocking links or buttons at higher z-index. */
 .constellations {
   position: absolute;
   inset: 0;
@@ -20,26 +21,160 @@
   z-index: 2;
 }
 
-.constellation polyline {
-  stroke: #a9c9ef;
+.constellation {
+  filter: drop-shadow(0 0 6px var(--constellation-glow));
+  outline: none;
+  transition: filter var(--duration-mid) var(--ease-snappy);
+}
+
+.constellationActive {
+  filter:
+    drop-shadow(0 0 10px var(--constellation-glow))
+    drop-shadow(0 0 18px var(--glow-gold));
+}
+
+.hitArea {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.glowLine {
+  stroke: var(--constellation-glow);
+  stroke-width: 4.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-opacity: 0.32;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine 2.2s var(--ease-snappy) forwards;
+  animation-delay: inherit;
+  transition: stroke var(--duration-mid) ease, stroke-opacity var(--duration-mid) ease, stroke-width var(--duration-mid) ease;
+}
+
+.coreLine {
+  stroke: var(--constellation-line);
   stroke-width: 1.5;
-  stroke-opacity: 0.34;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-opacity: 0.44;
   /* One dash as long as the line, slid out of view, then drawn in. */
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: drawLine 2.4s ease-out forwards;
+  animation: drawLine 2.2s var(--ease-snappy) forwards;
   animation-delay: inherit;
+  transition: stroke var(--duration-mid) ease, stroke-opacity var(--duration-mid) ease, stroke-width var(--duration-mid) ease;
 }
 
-.constellation text {
+.constellationActive .glowLine {
+  stroke: var(--gold);
+  stroke-opacity: 0.52;
+  stroke-width: 6;
+}
+
+.constellationActive .coreLine {
+  stroke: var(--gold-bright);
+  stroke-opacity: 0.96;
+  stroke-width: 2;
+}
+
+.activeStar {
+  fill: var(--cyan-soft);
+  animation: starPop 200ms var(--ease-snappy) forwards;
+}
+
+.activeStarCore {
+  fill: #ffffff;
+}
+
+.reticle {
+  stroke: var(--cyan);
+  stroke-width: 1.25;
+  stroke-opacity: 0.52;
+  stroke-dasharray: 4 3;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: showReticle 1s ease-out forwards;
+  animation-delay: inherit;
+  transition: stroke var(--duration-mid) ease, stroke-opacity var(--duration-mid) ease;
+}
+
+.constellationActive .reticle {
+  stroke: var(--gold-bright);
+  stroke-opacity: 1;
+  stroke-width: 1.75;
+  animation: showReticle 0.01ms forwards, reticlePulse 1.6s ease-in-out infinite;
+}
+
+.label {
   font-family: var(--font-pixel), monospace;
-  font-size: 15px;
-  letter-spacing: 0.2em;
+  font-size: 16px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  fill: #a9c9ef;
+  fill: var(--constellation-line);
   opacity: 0;
   animation: showName 1.2s ease-out forwards;
   animation-delay: inherit;
+  transition: fill var(--duration-mid) ease, opacity var(--duration-mid) ease;
+}
+
+.constellationActive .label {
+  animation: none;
+  fill: var(--gold-bright);
+  opacity: 1;
+}
+
+/* Crisp 0px architectural pixel star-chart badge shown on hover/focus. */
+.badge {
+  pointer-events: none;
+  animation: badgeIn var(--duration-fast) var(--ease-snappy) forwards;
+}
+
+.badgeShadow {
+  fill: var(--pixel-shadow);
+  fill-opacity: 0.85;
+}
+
+.badgeBg {
+  fill: #090f1e;
+  fill-opacity: 0.94;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+
+.badgeAccent {
+  fill: var(--warm);
+}
+
+.badgePip {
+  fill: var(--cyan);
+}
+
+.badgePipComplete {
+  fill: var(--gold-bright);
+}
+
+.badgeTitle {
+  font-family: var(--font-pixel), monospace;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  fill: var(--cream);
+}
+
+.badgeMeta {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  fill: var(--cyan-soft);
+}
+
+.badgeComplete {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  fill: var(--gold-bright);
 }
 
 @keyframes drawLine {
@@ -47,17 +182,59 @@
     stroke-dashoffset: 0;
   }
 }
+
+@keyframes showReticle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.58;
+  }
+}
+
+@keyframes reticlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 1;
+  }
+}
+
 @keyframes showName {
   from {
     opacity: 0;
   }
   to {
-    opacity: 0.42;
+    opacity: 0.56;
+  }
+}
+
+@keyframes starPop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes badgeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 /* Phones: the lines are drawn 1.8 times the screen's width, with the extra
-   hanging off both sides equally, so the shapes are not tiny. Sky.tsx uses
+   hanging off both sides equally, so the shapes are not tiny. Sky uses
    the same two numbers (PHONE_WIDTH and CONSTELLATION_WIDTH_ON_PHONES). */
 @media (max-width: 540px) {
   .constellations {
@@ -67,10 +244,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .constellation polyline {
+  .glowLine,
+  .coreLine {
     stroke-dashoffset: 0;
   }
-  .constellation text {
-    opacity: 0.42;
+  .reticle {
+    opacity: 0.58;
+  }
+  .constellationActive .reticle {
+    animation: none;
+    opacity: 1;
+  }
+  .label {
+    opacity: 0.56;
+  }
+  .constellationActive .label {
+    opacity: 1;
   }
 }

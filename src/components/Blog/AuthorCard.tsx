@@ -6,16 +6,31 @@ import styles from "./AuthorCard.module.css";
 // him, and a button to his GitHub page.
 export function AuthorCard() {
   return (
-    <aside className={`pixel-panel ${styles.card}`}>
+    <aside className={`pixel-panel ${styles.card}`} aria-label="About the author">
       <div className={styles.avatar}>
-        <Image src="/luke-avatar.webp" alt={SITE_NAME} width={64} height={64} />
+        <Image
+          src="/luke-avatar.webp"
+          alt={`Portrait of ${SITE_NAME}`}
+          width={68}
+          height={68}
+          loading="lazy"
+          decoding="async"
+        />
       </div>
-      <div>
+      <div className={styles.info}>
+        <div className={styles.kicker}>Written by</div>
         <div className={styles.name}>{SITE_NAME}</div>
-        <div className={styles.bio}>{AUTHOR_BIO}</div>
+        <p className={styles.bio}>{AUTHOR_BIO}</p>
       </div>
-      <a className={`pixel-button ${styles.follow}`} href={GITHUB_URL}>
+      <a
+        className={`pixel-button ${styles.follow}`}
+        href={GITHUB_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Follow ${SITE_NAME} on GitHub`}
+      >
         Follow
+        <span aria-hidden="true">↗</span>
       </a>
     </aside>
   );

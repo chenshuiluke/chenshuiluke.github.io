@@ -2,13 +2,19 @@
  * Styles shared by every page.
  *
  * In this file:
- *   1. The site's colours, as named variables
- *   2. Page basics
- *   3. Three ready-made looks that pages reuse:
- *        .title-screen           big banded headings
- *        .pixel-panel            a raised box
- *        .pixel-button           a square grey-blue button
- *        .pixel-button-primary   the orange button
+ *   1. The site's design tokens across four curated cosmos themes:
+ *        observatory (default)  midnight indigo, coral-amber, starlight gold
+ *        aurora                 arctic abyss, emerald-mint, glacier cyan
+ *        supernova              volcanic plum, solar rose, molten amber
+ *        eclipse                pitch obsidian, molten gold, royal indigo
+ *   2. Page basics, custom cosmic scrollbars, focus rings, selection, reduced motion
+ *   3. Shared pixel-editorial primitives that pages reuse:
+ *        .title-screen           big four-band warm pixel headings
+ *        .title-screen-cool      four-band cool pixel headings
+ *        .pixel-panel            a luminous raised obsidian glass box
+ *        .pixel-button           a tactile slate-indigo pixel button
+ *        .pixel-button-primary   the radiant primary call-to-action button
+ *        .pixel-chip             a compact pixel tag or telemetry badge
  *
  * Each component's own styles are in a .module.css file beside it.
  *
@@ -18,15 +24,19 @@
  * number is in front. These are all the numbers the site uses, back to front:
  *
  *     0   the sky: nebula clouds and stars              Sky.module.css
+ *     1   edge vignette & ambient cursor starlight      SiteChrome.module.css
  *     2   constellation lines and names                 HeroSky.module.css
  *     3   comets, UFOs, sparks; the volcanic planet     SpaceSimulation.module.css, page.module.css
  *     5   the small far moon; the ground                page.module.css, Moonscape.module.css
  *    11   the four near planets                         page.module.css
  *    12   the black hole while it wanders by itself     SpaceSimulation.module.css
+ *    16   desktop observatory HUD corner brackets       SiteChrome.module.css
  *    18   the page's words, boxes and buttons           Intro, RecentPostsCarousel, blog, not-found
  *    50   the strip at the top                          Nav.module.css
  *    60   the black hole while the mouse steers it      SpaceSimulation.module.css
  *   100   the reading-progress bar on blog posts        ReadingProgress.module.css
+ *   120   keyboard skip-to-content link when focused    SiteChrome.module.css
+ *   200   Observatory Command Deck (⌘K) modal           CommandDeck.module.css
  *
  * So planets and comets pass behind the words, and the black hole passes
  * behind them too until the visitor takes hold of it with the mouse.
@@ -47,31 +57,306 @@
 }
 
 :root {
-  /* The page */
-  --space: #0d1826; /* The dark blue behind everything. src/app/layout.tsx repeats it as the browser's theme colour. */
-  --cream: #f0e6d5; /* Main text on dark boxes. */
-  --warm: #e07a50; /* Orange, for small labels and links. */
-  --outline: #0b1420; /* Near-black, for outlines and for text on orange. */
-  --star: #eee8dc; /* The stars. Read by Sky.tsx, which draws them. */
+  /* ---- Core cosmic palette (Observatory / Void default) ---- */
+  --space: #070d19; /* Deep observatory indigo behind everything. layout.tsx repeats it as themeColor. */
+  --sky-zenith: #060b16; /* Top of the night sky backdrop. */
+  --sky-mid: #0c1429; /* Middle nebula wash. */
+  --sky-horizon: #1b1636; /* Warm violet-indigo glow near the moonscape horizon. */
+  --cream: #f5ecdc; /* Main display text on dark surfaces. */
+  --warm: #f08357; /* Radiant coral-amber for labels, accents, and links. */
+  --warm-bright: #ffab82; /* Lit coral edge highlight. */
+  --warm-deep: #c4585c; /* Shadowed coral underside. */
+  --outline: #070d19; /* Near-black for hard outlines and text on bright CTA surfaces. */
 
-  /* Blog text */
-  --ink: #e9ecf2; /* Article text. */
-  --ink-soft: #c4cbd9; /* Summaries and other secondary text. */
-  --ink-mute: #8f98b3; /* Dates and counts. */
-  --gold: #e9c789;
-  --gold-bright: #f6dca6;
+  /* ---- Stars & celestial accents ---- */
+  --star: #f3ede0; /* Base star colour. Read by Sky.tsx. */
+  --star-cool: #bfe6ff; /* Ice-blue star tint. */
+  --star-warm: #ffd89b; /* Warm amber star tint. */
+  --star-rose: #ffb8d0; /* Soft rose star tint. */
+  --constellation-line: #9cc6f8; /* Crisp star-chart line colour. */
+  --constellation-glow: rgba(114, 198, 255, 0.42); /* Soft under-glow for constellations. */
+  --cyan: #67d4f6; /* Secondary cool celestial accent. */
+  --cyan-soft: #a8e8ff; /* Highlighted cyan text or rim. */
+  --violet: #9a82f5; /* Deep cosmic violet accent. */
 
-  /* Boxes and buttons */
-  --panel-border: #526488;
-  --pixel-shadow: #080e20; /* The hard-edged shadow under boxes and buttons. */
-  --rule: #31425f; /* Thin dividing lines. */
-  --hover-cream: #ffe3af; /* What text turns when the mouse is over a link. */
+  /* ---- Editorial & blog ink ---- */
+  --ink: #f0f4fa; /* Primary article copy. */
+  --ink-soft: #ccd5e8; /* Summaries, decks, and secondary copy. */
+  --ink-mute: #a2aec9; /* Dates, reading times, counts, and metadata (legible over nebula). */
+  --gold: #f0ca7d; /* Warm starlight gold for prose links and active states. */
+  --gold-bright: #ffe5aa; /* Lit gold on hover. */
+  --hover-cream: #ffe7b8; /* Bright warm cream for hovered interactive labels. */
+
+  /* ---- Surfaces & obsidian glass ---- */
+  --surface-panel: rgba(11, 19, 36, 0.84); /* Translucent panel letting subtle nebula depth breathe through. */
+  --surface-panel-strong: rgba(9, 15, 30, 0.92); /* Higher-opacity surface for long-form reading. */
+  --surface-elevated: rgba(21, 33, 58, 0.88); /* Buttons, callouts, and raised strips. */
+  --surface-code: rgba(6, 10, 22, 0.94); /* Recessed terminal/code block surface. */
+  --surface-chip: rgba(18, 30, 54, 0.82); /* Compact tag & telemetry chip background. */
+  --surface-chip-hover: rgba(34, 50, 84, 0.94); /* Hovered chip fill. */
+  --panel-blur: 10px;
+
+  /* ---- Borders, bevels & rules ---- */
+  --panel-border: #556a94; /* Standard 2px pixel frame. */
+  --border-subtle: rgba(85, 106, 148, 0.45); /* Quiet inner dividers and secondary frames. */
+  --border-default: var(--panel-border);
+  --border-highlight: #7d96c8; /* Crisp hovered or focused slate frame. */
+  --border-warm: rgba(240, 131, 87, 0.75); /* Warm accent frame for active/hovered focal items. */
+  --bevel-top: rgba(145, 178, 232, 0.22); /* Inner top highlight along pixel frames. */
+  --bevel-bottom: rgba(4, 8, 20, 0.65); /* Inner lower shade. */
+  --pixel-shadow: #040814; /* Hard-edged arcade drop shadow. */
+  --rule: #2d3f60; /* Horizontal section rules. */
+
+  /* ---- Display gradient bands & primary button stops ---- */
+  --title-band-1: #fffdf2;
+  --title-band-2: #ffe3a8;
+  --title-band-3: #f9ad78;
+  --title-band-4: #e5726b;
+  --title-shadow: #463a72;
+  --title-cool-1: #f5ffff;
+  --title-cool-2: #aceeff;
+  --title-cool-3: #70baff;
+  --title-cool-4: #8e82f5;
+  --cta-border: #ffd8a4;
+  --cta-top: #ffe3ae;
+  --cta-upper: #f6a678;
+  --cta-lower: #ec845e;
+  --cta-bottom: #bc525d;
+
+  /* ---- Luminous glows & elevation shadows ---- */
+  --glow-warm: rgba(240, 131, 87, 0.34);
+  --glow-gold: rgba(240, 202, 125, 0.3);
+  --glow-cyan: rgba(103, 212, 246, 0.3);
+  --glow-violet: rgba(154, 130, 245, 0.28);
+  --shadow-panel:
+    4px 4px 0 var(--pixel-shadow),
+    inset 0 2px 0 var(--bevel-top),
+    0 12px 32px rgba(3, 6, 16, 0.46);
+  --shadow-panel-hover:
+    6px 6px 0 var(--pixel-shadow),
+    inset 0 2px 0 rgba(255, 229, 170, 0.34),
+    0 16px 36px rgba(3, 6, 16, 0.56),
+    0 0 22px var(--glow-warm);
+  --shadow-button:
+    inset 0 2px 0 rgba(145, 178, 232, 0.28),
+    3px 3px 0 var(--pixel-shadow);
+  --shadow-button-hover:
+    inset 0 2px 0 rgba(255, 229, 170, 0.38),
+    5px 5px 0 var(--pixel-shadow),
+    0 0 18px var(--glow-gold);
+
+  /* ---- Motion ---- */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-mid: 240ms;
+  --duration-slow: 640ms;
+}
+
+/* ---- Cosmos Theme: Aurora (Emerald / Glacier Cyan / Teal-Violet) ---- */
+:root[data-cosmos="aurora"] {
+  --space: #051117;
+  --sky-zenith: #040d13;
+  --sky-mid: #081c26;
+  --sky-horizon: #112c36;
+  --cream: #ecfff8;
+  --warm: #4ee8a8;
+  --warm-bright: #8cffcb;
+  --warm-deep: #229873;
+  --outline: #041116;
+
+  --star: #ebfff7;
+  --star-cool: #9ef2ff;
+  --star-warm: #a6ffd2;
+  --star-rose: #c4b8ff;
+  --constellation-line: #7ef2d4;
+  --constellation-glow: rgba(78, 232, 168, 0.46);
+  --cyan: #5ce6ff;
+  --cyan-soft: #b2f4ff;
+  --violet: #7f8cff;
+
+  --ink: #ecf9f7;
+  --ink-soft: #bfe0dd;
+  --ink-mute: #8bb8ba;
+  --gold: #a4f5d2;
+  --gold-bright: #d4ffea;
+  --hover-cream: #dcfff0;
+
+  --surface-panel: rgba(7, 22, 29, 0.85);
+  --surface-panel-strong: rgba(5, 17, 23, 0.93);
+  --surface-elevated: rgba(13, 37, 47, 0.9);
+  --surface-code: rgba(4, 13, 18, 0.95);
+  --surface-chip: rgba(11, 32, 41, 0.84);
+  --surface-chip-hover: rgba(20, 54, 66, 0.95);
+
+  --panel-border: #3d7786;
+  --border-subtle: rgba(61, 119, 134, 0.48);
+  --border-highlight: #6ac2cf;
+  --border-warm: rgba(78, 232, 168, 0.78);
+  --bevel-top: rgba(126, 242, 212, 0.24);
+  --bevel-bottom: rgba(2, 9, 13, 0.7);
+  --pixel-shadow: #02090d;
+  --rule: #214c59;
+
+  --title-band-1: #f4fffc;
+  --title-band-2: #a4ffdf;
+  --title-band-3: #52e5c4;
+  --title-band-4: #4fa8ff;
+  --title-shadow: #1b4868;
+  --title-cool-1: #f4f8ff;
+  --title-cool-2: #b8dcff;
+  --title-cool-3: #83a8ff;
+  --title-cool-4: #9a7eff;
+  --cta-border: #b8ffe1;
+  --cta-top: #c8ffe7;
+  --cta-upper: #72efb8;
+  --cta-lower: #40d69c;
+  --cta-bottom: #1e846b;
+
+  --glow-warm: rgba(78, 232, 168, 0.36);
+  --glow-gold: rgba(164, 245, 210, 0.32);
+  --glow-cyan: rgba(92, 230, 255, 0.34);
+  --glow-violet: rgba(127, 140, 255, 0.3);
+}
+
+/* ---- Cosmos Theme: Supernova (Crimson-Rose / Solar Amber / Plasma Violet) ---- */
+:root[data-cosmos="supernova"] {
+  --space: #130712;
+  --sky-zenith: #0e050e;
+  --sky-mid: #1d0c1e;
+  --sky-horizon: #311226;
+  --cream: #fff2e8;
+  --warm: #ff6b81;
+  --warm-bright: #ffa1af;
+  --warm-deep: #b8324c;
+  --outline: #140610;
+
+  --star: #fff1e8;
+  --star-cool: #ffd0df;
+  --star-warm: #ffd27d;
+  --star-rose: #ff94b8;
+  --constellation-line: #ffb3c4;
+  --constellation-glow: rgba(255, 107, 129, 0.45);
+  --cyan: #ff9e5e;
+  --cyan-soft: #ffd0a6;
+  --violet: #d46bff;
+
+  --ink: #faf0f4;
+  --ink-soft: #e0c5d4;
+  --ink-mute: #ba96ac;
+  --gold: #ffc46b;
+  --gold-bright: #ffe3a8;
+  --hover-cream: #ffebc2;
+
+  --surface-panel: rgba(26, 11, 24, 0.85);
+  --surface-panel-strong: rgba(20, 8, 19, 0.93);
+  --surface-elevated: rgba(45, 18, 39, 0.9);
+  --surface-code: rgba(14, 5, 13, 0.95);
+  --surface-chip: rgba(39, 15, 35, 0.84);
+  --surface-chip-hover: rgba(65, 25, 54, 0.95);
+
+  --panel-border: #8a4c6e;
+  --border-subtle: rgba(138, 76, 110, 0.48);
+  --border-highlight: #c878a0;
+  --border-warm: rgba(255, 107, 129, 0.78);
+  --bevel-top: rgba(255, 178, 198, 0.24);
+  --bevel-bottom: rgba(10, 3, 9, 0.72);
+  --pixel-shadow: #0a0309;
+  --rule: #542a46;
+
+  --title-band-1: #fff9e8;
+  --title-band-2: #ffd68a;
+  --title-band-3: #ff8d7a;
+  --title-band-4: #e84878;
+  --title-shadow: #5e1d44;
+  --title-cool-1: #fff3ff;
+  --title-cool-2: #f4b8ff;
+  --title-cool-3: #d87eff;
+  --title-cool-4: #9966ff;
+  --cta-border: #ffd69e;
+  --cta-top: #ffe29e;
+  --cta-upper: #ff9f70;
+  --cta-lower: #f76678;
+  --cta-bottom: #b32b4f;
+
+  --glow-warm: rgba(255, 107, 129, 0.38);
+  --glow-gold: rgba(255, 196, 107, 0.34);
+  --glow-cyan: rgba(255, 158, 94, 0.32);
+  --glow-violet: rgba(212, 107, 255, 0.32);
+}
+
+/* ---- Cosmos Theme: Eclipse (Pitch Obsidian / Molten Gold / Royal Indigo) ---- */
+:root[data-cosmos="eclipse"] {
+  --space: #07060d;
+  --sky-zenith: #05040a;
+  --sky-mid: #0d0a1a;
+  --sky-horizon: #1d1530;
+  --cream: #fff4d6;
+  --warm: #f5c451;
+  --warm-bright: #ffe08a;
+  --warm-deep: #b8821d;
+  --outline: #07060d;
+
+  --star: #fff7e2;
+  --star-cool: #ced6ff;
+  --star-warm: #ffe08a;
+  --star-rose: #e8c4ff;
+  --constellation-line: #f5d88b;
+  --constellation-glow: rgba(245, 196, 81, 0.45);
+  --cyan: #8d9bff;
+  --cyan-soft: #c4ccff;
+  --violet: #b17bff;
+
+  --ink: #faf4e6;
+  --ink-soft: #dcd2bc;
+  --ink-mute: #aba08c;
+  --gold: #f8d26e;
+  --gold-bright: #ffecad;
+  --hover-cream: #fff5d4;
+
+  --surface-panel: rgba(11, 9, 20, 0.86);
+  --surface-panel-strong: rgba(8, 7, 15, 0.94);
+  --surface-elevated: rgba(22, 18, 38, 0.9);
+  --surface-code: rgba(6, 5, 12, 0.96);
+  --surface-chip: rgba(19, 16, 33, 0.86);
+  --surface-chip-hover: rgba(36, 29, 58, 0.96);
+
+  --panel-border: #6e5f8f;
+  --border-subtle: rgba(110, 95, 143, 0.5);
+  --border-highlight: #c9aa63;
+  --border-warm: rgba(245, 196, 81, 0.82);
+  --bevel-top: rgba(255, 224, 138, 0.22);
+  --bevel-bottom: rgba(3, 2, 8, 0.75);
+  --pixel-shadow: #030208;
+  --rule: #3c3257;
+
+  --title-band-1: #fffdf4;
+  --title-band-2: #ffebb0;
+  --title-band-3: #f5c451;
+  --title-band-4: #c98838;
+  --title-shadow: #3a2a68;
+  --title-cool-1: #f5f7ff;
+  --title-cool-2: #c9d2ff;
+  --title-cool-3: #929eff;
+  --title-cool-4: #b17bff;
+  --cta-border: #fff0ba;
+  --cta-top: #fff2c4;
+  --cta-upper: #f8d068;
+  --cta-lower: #e6ad3a;
+  --cta-bottom: #9b6618;
+
+  --glow-warm: rgba(245, 196, 81, 0.36);
+  --glow-gold: rgba(248, 210, 110, 0.34);
+  --glow-cyan: rgba(141, 155, 255, 0.32);
+  --glow-violet: rgba(177, 123, 255, 0.3);
 }
 
 html,
 body {
   background: var(--space);
+  color: var(--ink);
   font-family: var(--font-nunito), "Nunito", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   /* Stops phones enlarging text by themselves when turned sideways. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -81,17 +366,46 @@ body {
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-border) var(--space);
+}
+
+/* Custom cosmic scrollbar for Chromium and WebKit browsers. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--space);
+  border-left: 1px solid var(--rule);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--panel-border), var(--rule));
+  border: 2px solid var(--space);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--warm);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--space);
 }
 
 /* The ring shown round whatever the keyboard has selected. */
 :focus-visible {
-  outline: 2px solid #eeb78a;
-  outline-offset: 5px;
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 4px;
 }
+
 /* Text the visitor has highlighted with the mouse. */
 ::selection {
   background: var(--warm);
   color: var(--outline);
+  text-shadow: none;
 }
 
 /* Visitors who have asked their device for less motion get no CSS animation
@@ -110,41 +424,69 @@ html {
 }
 
 /* ---- .title-screen: big pixel headings ----
-   The letters are filled with four bands of colour, like an old game's title
-   screen. The stepped shadow is made with `filter`, because the usual
-   text-shadow would show through the see-through letters. */
+   The letters are filled with four bands of colour, like a classic arcade
+   title screen. The stepped shadow and soft radiance use `filter`,
+   because text-shadow would bleed through transparent background-clip text. */
 .title-screen {
   font-family: var(--font-pixel), monospace;
   font-weight: 400;
   line-height: 1;
-  filter: drop-shadow(3px 3px 0 #4b416f) drop-shadow(3px 3px 0 #0a1126);
+  filter:
+    drop-shadow(3px 3px 0 var(--title-shadow))
+    drop-shadow(3px 3px 0 var(--pixel-shadow))
+    drop-shadow(0 0 22px var(--glow-warm));
 }
+
 /* The fill is repeated on [data-hole-text] because SpaceSimulation moves
    those pieces separately, and a moved piece needs its own copy of the fill. */
 .title-screen,
 .title-screen [data-hole-text] {
-  background-image: linear-gradient(#fffbe9 0 30%, #ffe2ad 30% 52%, #f7b383 52% 74%, #e58274 74%);
+  background-image: linear-gradient(
+    var(--title-band-1) 0 28%,
+    var(--title-band-2) 28% 52%,
+    var(--title-band-3) 52% 75%,
+    var(--title-band-4) 75%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
+
+/* Cool four-band variant for cyan-violet arcade highlights. */
+.title-screen-cool,
+.title-screen-cool [data-hole-text] {
+  background-image: linear-gradient(
+    var(--title-cool-1) 0 28%,
+    var(--title-cool-2) 28% 52%,
+    var(--title-cool-3) 52% 75%,
+    var(--title-cool-4) 75%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* A heading whose words are separate [data-hole-text] pieces leaves the fill
    to them. If the heading painted it too, the browser would draw a stray
    second copy of any word that the black hole has moved. */
-.title-screen:has([data-hole-text]) {
+.title-screen:has([data-hole-text]),
+.title-screen-cool:has([data-hole-text]) {
   background-image: none;
 }
 
-/* ---- .pixel-panel: a raised box ----
-   The surface that cards and articles sit on. */
+/* ---- .pixel-panel: a luminous obsidian glass box ----
+   The surface that cards, showcases, and articles sit on. Sharp pixel corners,
+   translucent cosmic depth, and a crisp top bevel. */
 .pixel-panel {
-  border: 2px solid var(--panel-border);
-  background: #101a2df5;
-  box-shadow: 4px 4px var(--pixel-shadow), inset 0 3px #293c58;
+  border: 2px solid var(--border-default);
+  background: var(--surface-panel);
+  backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+  box-shadow: var(--shadow-panel);
 }
 
-/* ---- .pixel-button: a square grey-blue button ----
-   For links that should look pressable. */
+/* ---- .pixel-button: a tactile slate-indigo pixel button ----
+   For secondary actions and navigation links that should feel pressable. */
 .pixel-button {
   display: inline-flex;
   align-items: center;
@@ -152,72 +494,148 @@ html {
   gap: 8px;
   /* 44 pixels is the smallest size a finger can tap reliably. */
   min-height: 44px;
-  padding: 0 14px;
-  border: 2px solid var(--panel-border);
-  background: #1c2b46;
-  box-shadow: inset 0 2px #354868, 3px 3px var(--pixel-shadow);
+  padding: 0 16px;
+  border: 2px solid var(--border-default);
+  background: linear-gradient(
+    to bottom,
+    var(--surface-chip-hover),
+    var(--surface-elevated)
+  );
+  box-shadow: var(--shadow-button);
   color: var(--cream);
   font-family: var(--font-pixel), monospace;
   font-size: 1.15rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: transform 0.12s, background 0.12s, color 0.12s;
-}
-.pixel-button:hover {
-  background: #30405e;
-  color: var(--hover-cream);
-  transform: translate(-1px, -1px);
-}
-.pixel-button:active {
-  transform: translate(2px, 2px);
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    background var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy),
+    color var(--duration-fast) var(--ease-snappy);
 }
 
-/* ---- .pixel-button-primary: the orange button ----
-   For the one thing a page most wants you to press. */
+.pixel-button:hover {
+  border-color: var(--gold);
+  background: linear-gradient(
+    to bottom,
+    var(--surface-chip-hover),
+    var(--surface-panel)
+  );
+  box-shadow: var(--shadow-button-hover);
+  color: var(--hover-cream);
+  transform: translate(-2px, -2px);
+}
+
+.pixel-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: inset 0 2px 0 var(--bevel-bottom), 1px 1px 0 var(--pixel-shadow);
+}
+
+/* ---- .pixel-button-primary: the radiant primary call-to-action button ----
+   For the main call to action on a page. */
 .pixel-button-primary {
-  /* These two let the moving shine (::after, below) stay inside the button. */
+  /* Keeps the sweeping light sheens clipped inside the frame. */
   position: relative;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0.85rem 1.6rem;
-  border: 2.5px solid var(--outline);
-  /* A light strip along the top edge and a dark one along the bottom make it look raised. */
-  background: linear-gradient(#ffd29c 0 4px, #efa279 4px 50%, #e88a68 50% calc(100% - 4px), #bc5d64 calc(100% - 4px));
-  box-shadow: 4px 4px 0 #0a122a, 0 0 0 2px #efb292;
+  padding: 0.85rem 1.7rem;
+  border: 2px solid var(--cta-border);
+  /* Crisp stepped bevel: sunlit top lip, dual warm body, deep base. */
+  background: linear-gradient(
+    var(--cta-top) 0 3px,
+    var(--cta-upper) 3px 50%,
+    var(--cta-lower) 50% calc(100% - 4px),
+    var(--cta-bottom) calc(100% - 4px)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 240, 0.55),
+    4px 4px 0 var(--pixel-shadow),
+    0 0 22px var(--glow-warm);
   color: var(--outline);
   font-family: var(--font-pixel), monospace;
   font-size: 1.45rem;
   font-weight: 400;
   letter-spacing: 0.06em;
   text-decoration: none;
-  transition: transform 0.12s, box-shadow 0.12s;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy),
+    filter var(--duration-fast) var(--ease-snappy);
 }
+
 .pixel-button-primary:hover {
-  transform: translateY(-3px);
-  box-shadow: 5px 7px 0 var(--outline);
+  border-color: var(--gold-bright);
+  transform: translate(-2px, -3px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 240, 0.72),
+    6px 7px 0 var(--pixel-shadow),
+    0 0 32px var(--glow-warm);
 }
+
 .pixel-button-primary:active {
-  transform: translateY(2px);
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 0 2px 0 rgba(20, 8, 16, 0.38),
+    2px 2px 0 var(--pixel-shadow);
 }
+
 .pixel-button-primary:focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 6px;
 }
-/* A slanted bar of light that sweeps across the button every few seconds. */
+
+/* Instant diagonal starlight shimmer triggered on hover. */
+.pixel-button-primary::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -70%;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0 18%,
+    rgba(255, 255, 248, 0.34) 18% 58%,
+    rgba(255, 255, 255, 0.65) 58% 76%,
+    transparent 76%
+  );
+  transform: translateX(0) skewX(-24deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pixel-button-primary:hover::before {
+  opacity: 1;
+  transform: translateX(520%) skewX(-24deg);
+  transition: transform 520ms var(--ease-snappy), opacity 140ms ease-out;
+}
+
+/* A slanted bar of starlight that sweeps across the button every few seconds. */
 .pixel-button-primary::after {
   content: "";
   position: absolute;
   inset: -50% auto -50% -60%;
   width: 30%;
-  background: linear-gradient(90deg, transparent 0 20%, #fff4c82b 20% 65%, #fff9db55 65% 80%, transparent 80%);
+  background: linear-gradient(
+    90deg,
+    transparent 0 20%,
+    rgba(255, 248, 214, 0.24) 20% 65%,
+    rgba(255, 252, 232, 0.48) 65% 80%,
+    transparent 80%
+  );
   transform: skewX(-25deg);
   animation: buttonShine 7s ease-in-out infinite;
   pointer-events: none;
 }
+
 @keyframes buttonShine {
   0%,
   55% {
@@ -227,4 +645,61 @@ html {
   100% {
     transform: translateX(700%) skewX(-25deg);
   }
+}
+
+/* ---- .pixel-chip: compact pixel tag or telemetry badge ----
+   Lighter than .pixel-button, for tag lists, eyebrows, and metadata pills. */
+.pixel-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-chip);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 2px 2px 0 var(--pixel-shadow);
+  color: var(--ink-soft);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.02rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  line-height: 1;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    background var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy);
+}
+
+a.pixel-chip:hover,
+button.pixel-chip:hover {
+  border-color: var(--border-warm);
+  background: var(--surface-chip-hover);
+  color: var(--gold-bright);
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 170, 0.3),
+    3px 3px 0 var(--pixel-shadow),
+    0 0 14px var(--glow-warm);
+}
+
+a.pixel-chip:active,
+button.pixel-chip:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pixel-shadow);
+}
+
+.pixel-chip-active,
+a.pixel-chip-active,
+a.pixel-chip-active:hover {
+  border-color: var(--warm);
+  background: var(--surface-chip-hover);
+  color: var(--gold-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 170, 0.35),
+    2px 2px 0 var(--pixel-shadow),
+    0 0 14px var(--glow-warm);
 }

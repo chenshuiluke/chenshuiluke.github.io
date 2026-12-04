@@ -15,9 +15,11 @@ import type { SwallowedPiece } from "@/lib/black-hole-art";
 import { HOLE_PICTURE_HEIGHT, HOLE_PICTURE_WIDTH } from "@/lib/black-hole-art";
 import { START_RADIUS, type BlackHole } from "@/lib/black-hole";
 import type { Comet } from "@/lib/comets";
+import { readCosmosTheme, type CosmosTheme } from "@/lib/cosmos-theme";
 import type { Body } from "@/lib/gravity";
 import type { Missile } from "@/lib/missiles";
 import type { View } from "@/lib/screen";
+import type { ChargeState, Shockwave } from "@/lib/shockwaves";
 import type { TornPlanet } from "@/lib/torn-planet";
 import { createUfoSheet } from "@/lib/ufo-art";
 import type { Ufo } from "@/lib/ufos";
@@ -81,6 +83,7 @@ export type World = {
   holeImage: ImageData; // ...and its pixels, before they are put on that picture.
   wantsLessMotion: MediaQueryList; // The visitor has asked their device for less motion. `.matches` is true or false.
   isTouchScreen: MediaQueryList; // The device has no mouse.
+  cosmosTheme: CosmosTheme; // Active data-cosmos theme for theme-reactive palettes.
 
   // ---- The clock ----
   bookedFrame: number; // The number the browser gave for the next frame it will call. Used to cancel it.
@@ -125,6 +128,9 @@ export type World = {
   swallowedPieces: SwallowedPiece[]; // Strips of swallowed things, circling into the hole.
   sparks: Spark[];
   sparksThrownAt: number; // When stretched things last threw sparks.
+  shockwaves: Shockwave[]; // Expanding gravity ripples emitted when clicking open space.
+  charge: ChargeState | null; // Active Hold-to-Charge Singularity Nova, if holding empty space.
+  overdriveUntil: number; // Seconds until Plus Ultra overdrive flare ends.
 
   // ---- The avatar ----
   avatar: AvatarParts | null; // null on pages without him.
@@ -160,6 +166,7 @@ export function createWorld(scene: HTMLElement, canvas: HTMLCanvasElement, holeC
     holeImage: holeContext.createImageData(HOLE_PICTURE_WIDTH, HOLE_PICTURE_HEIGHT),
     wantsLessMotion: matchMedia("(prefers-reduced-motion: reduce)"),
     isTouchScreen: matchMedia("(hover: none), (pointer: coarse)"),
+    cosmosTheme: readCosmosTheme(),
 
     bookedFrame: 0,
     lastFrameAt: 0,
@@ -202,6 +209,9 @@ export function createWorld(scene: HTMLElement, canvas: HTMLCanvasElement, holeC
     swallowedPieces: [],
     sparks: [],
     sparksThrownAt: 0,
+    shockwaves: [],
+    charge: null,
+    overdriveUntil: -Infinity,
 
     avatar: null,
     faceX: 0,

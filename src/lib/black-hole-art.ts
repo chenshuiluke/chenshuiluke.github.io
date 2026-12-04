@@ -20,6 +20,7 @@
 //   4. drawMissileHit       the flash when a UFO's missile hits it
 //
 // The hole's rules (pulling, swallowing, bending light) are in black-hole.ts.
+import type { CosmosTheme } from "./cosmos-theme";
 import { keepBetween, type Rgb } from "./pixel-art";
 
 // ---- 1. Sizes and colours ----
@@ -46,14 +47,27 @@ const DISK_HALF_LENGTH = 3.6; // From the centre to its tip, in shadow radiuses.
 const DISK_HALF_WIDTH = 0.8; // ...and from the centre to its near edge.
 const DISK_INNER_EDGE = 0.3; // Where the disk starts, as a fraction of the way out to its tip.
 
-// The glow's colours from coldest (dark purple) to hottest (nearly white).
-// "Heat" below is a position in this list.
-const HEAT_COLORS: Rgb[] = [
-  [37, 24, 65], [79, 37, 100], [135, 47, 110], [197, 60, 77], [237, 87, 52],
-  [255, 144, 56], [255, 195, 94], [255, 226, 157], [255, 250, 223],
-];
-const HOTTEST = HEAT_COLORS.length - 1;
-const SHADOW_COLOR: Rgb = [2, 2, 9];
+// Accretion disk heat ramps per cosmos theme: coldest outer gas -> incandescent photon ring.
+const HEAT_PALETTES: Record<CosmosTheme, Rgb[]> = {
+  observatory: [
+    [34, 24, 72], [76, 44, 126], [142, 54, 128], [212, 74, 88], [240, 114, 74],
+    [255, 162, 82], [255, 206, 114], [255, 232, 174], [255, 252, 236],
+  ],
+  aurora: [
+    [16, 36, 74], [26, 68, 108], [32, 116, 134], [48, 166, 152], [78, 214, 176],
+    [122, 238, 206], [174, 248, 224], [216, 255, 238], [244, 255, 252],
+  ],
+  supernova: [
+    [52, 16, 56], [108, 24, 72], [172, 38, 80], [222, 58, 72], [246, 98, 66],
+    [255, 148, 74], [255, 198, 102], [255, 232, 164], [255, 252, 234],
+  ],
+  eclipse: [
+    [22, 18, 48], [46, 36, 86], [88, 62, 74], [148, 102, 52], [202, 148, 56],
+    [245, 196, 81], [255, 222, 134], [255, 240, 194], [255, 252, 240],
+  ],
+};
+const HOTTEST = HEAT_PALETTES.observatory.length - 1;
+const SHADOW_COLOR: Rgb = [4, 7, 18];
 const SOLID = 255;
 const HALF_SOLID = 150; // For the soft outer edges.
 
@@ -101,7 +115,14 @@ function setPixel(pixels: Uint8ClampedArray, x: number, y: number, color: Rgb, s
 //                 it swallows a planet, fading to 0 about a second later.
 //                 While flaring, the disk heats up, a bright wave runs inward
 //                 along it, and a streak of light shoots out along its length.
-export function paintBlackHole(pixels: Uint8ClampedArray, shadowRadius: number, swirl: number, flare: number) {
+export function paintBlackHole(
+  pixels: Uint8ClampedArray,
+  shadowRadius: number,
+  swirl: number,
+  flare: number,
+  theme: CosmosTheme = "observatory",
+) {
+  const colors = HEAT_PALETTES[theme];
   pixels.fill(0);
   const diskHalfLength = shadowRadius * DISK_HALF_LENGTH;
   // How far the flare's streak of light reaches along the disk.
@@ -122,14 +143,14 @@ export function paintBlackHole(pixels: Uint8ClampedArray, shadowRadius: number, 
       // Outside both the glow and the disk there is nothing to paint. Most pixels are, so skipping them saves a lot.
       const isEmptySpace = spot.distance >= glowReach && spot.outOnDisk >= 1;
       if (!isEmptySpace) {
-        paintHolePixel(pixels, spot, shadowRadius, glowReach, swirl, flare);
+        paintHolePixel(pixels, spot, shadowRadius, glowReach, swirl, flare, colors);
       }
     }
   }
   if (flare > 0.05) {
-    paintFlareStreak(pixels, shadowRadius, flare, streakLength);
+    paintFlareStreak(pixels, shadowRadius, flare, streakLength, colors);
   }
-  paintEmbers(pixels, shadowRadius, swirl);
+  paintEmbers(pixels, shadowRadius, swirl, colors);
 }
 
 // Fills in `spot` for the pixel (x, y) of the picture.
@@ -150,31 +171,35 @@ function measureSpot(spot: Spot, x: number, y: number, shadowRadius: number) {
 
 // Paints one pixel. The layers are painted from back to front, each straight
 // over the one before, the way you would paint them on paper.
-function paintHolePixel(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, glowReach: number, swirl: number, flare: number) {
+function paintHolePixel(
+  pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, glowReach: number, swirl: number, flare: number, colors: Rgb[],
+) {
   const insideShadow = spot.distance < shadowRadius;
 
   // Layer 1: a faint glow round everything, on every third pixel only.
   if (spot.distance < glowReach && (spot.pictureX + spot.pictureY) % 3 === 0) {
-    setPixel(pixels, spot.pictureX, spot.pictureY, HEAT_COLORS[flare > 0.5 ? 2 : 1], 96 + flare * 80);
+    setPixel(pixels, spot.pictureX, spot.pictureY, colors[flare > 0.5 ? 2 : 1], 96 + flare * 80);
   }
   // Layer 2: light from the far side of the disk.
-  paintFarSideLight(pixels, spot, shadowRadius, swirl, flare);
+  paintFarSideLight(pixels, spot, shadowRadius, swirl, flare, colors);
   // Layer 3: the thin bright ring hugging the shadow's edge.
   if (!insideShadow && spot.distance < shadowRadius + 1.1) {
-    setPixel(pixels, spot.pictureX, spot.pictureY, HEAT_COLORS[spot.comingTowardUs ? HOTTEST : HOTTEST - 1], SOLID);
+    setPixel(pixels, spot.pictureX, spot.pictureY, colors[spot.comingTowardUs ? HOTTEST : HOTTEST - 1], SOLID);
   }
   // Layer 4: the shadow itself, covering whatever was painted inside it.
   if (insideShadow) {
     setPixel(pixels, spot.pictureX, spot.pictureY, SHADOW_COLOR, SOLID);
   }
   // Layer 5: the near side of the disk, crossing in front of the shadow.
-  paintNearSideOfDisk(pixels, spot, shadowRadius, swirl, flare);
+  paintNearSideOfDisk(pixels, spot, shadowRadius, swirl, flare, colors);
 }
 
 // The back of the disk is hidden behind the hole, but the hole's gravity
 // bends its light up over the top of the shadow and, more thinly, under the
 // bottom. Paints that light, if it reaches this spot.
-function paintFarSideLight(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number) {
+function paintFarSideLight(
+  pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number, colors: Rgb[],
+) {
   const aboveCentre = spot.y < 0;
   // How far out from the centre this light reaches: further above than below, and less toward the sides.
   const reach = shadowRadius * (aboveCentre ? 1.74 : 1.3) - Math.abs(spot.x) * 0.1;
@@ -188,12 +213,14 @@ function paintFarSideLight(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: 
   const brighterIfComing = spot.comingTowardUs ? 0.8 : -0.4;
   // Hottest next to the shadow, cooler further out.
   const heat = 7.4 - outward * 5.6 + flow * 0.8 + spot.checker * 0.8 + brighterIfComing + flare * 2;
-  const color = HEAT_COLORS[keepBetween(Math.round(heat), 1, HOTTEST)];
+  const color = colors[keepBetween(Math.round(heat), 1, HOTTEST)];
   setPixel(pixels, spot.pictureX, spot.pictureY, color, outward > 0.82 ? HALF_SOLID : SOLID);
 }
 
 // Paints the part of the disk on our side of the hole, if this spot is on it.
-function paintNearSideOfDisk(pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number) {
+function paintNearSideOfDisk(
+  pixels: Uint8ClampedArray, spot: Spot, shadowRadius: number, swirl: number, flare: number, colors: Rgb[],
+) {
   const outward = spot.outOnDisk;
   // Only the half of the disk nearer to us is drawn here. The far half passes behind the shadow.
   const inFrontOfHole = spot.across > shadowRadius * 0.16 || spot.distance > shadowRadius * 1.18;
@@ -213,13 +240,15 @@ function paintNearSideOfDisk(pixels: Uint8ClampedArray, spot: Spot, shadowRadius
   const brighterIfComing = spot.comingTowardUs ? 1.2 : -0.3;
   // Hottest at the inner edge, cooler toward the outer edge.
   const heat = 2 + (1 - outward) * 5.4 + bands * 1.5 + flecks * 0.8 + spot.checker * 0.7 + brighterIfComing + flare * 2 + wave;
-  const color = HEAT_COLORS[keepBetween(Math.floor(heat), 0, HOTTEST)];
+  const color = colors[keepBetween(Math.floor(heat), 0, HOTTEST)];
   setPixel(pixels, spot.pictureX, spot.pictureY, color, outward > 0.94 ? HALF_SOLID : SOLID);
 }
 
 // The flare's streak: a thin line of light along the disk, in front of the
 // shadow. It is two pixels thick near the hole and fades toward its tips.
-function paintFlareStreak(pixels: Uint8ClampedArray, shadowRadius: number, flare: number, streakLength: number) {
+function paintFlareStreak(
+  pixels: Uint8ClampedArray, shadowRadius: number, flare: number, streakLength: number, colors: Rgb[],
+) {
   const thickPartLength = shadowRadius * DISK_HALF_LENGTH * 0.5;
   for (let along = -Math.floor(streakLength); along <= streakLength; along++) {
     const brightness = flare * (1 - Math.abs(along) / streakLength) ** 0.7;
@@ -229,7 +258,7 @@ function paintFlareStreak(pixels: Uint8ClampedArray, shadowRadius: number, flare
       if (!isInsidePicture(place.x, place.y)) {
         continue;
       }
-      const color = HEAT_COLORS[brightness > 0.45 ? HOTTEST : HOTTEST - 1];
+      const color = colors[brightness > 0.45 ? HOTTEST : HOTTEST - 1];
       const solidness = Math.round(SOLID * Math.min(1, brightness * 1.6));
       setPixel(pixels, place.x, place.y, color, solidness);
     }
@@ -237,7 +266,7 @@ function paintFlareStreak(pixels: Uint8ClampedArray, shadowRadius: number, flare
 }
 
 // Fourteen loose sparks circling just outside the disk.
-function paintEmbers(pixels: Uint8ClampedArray, shadowRadius: number, swirl: number) {
+function paintEmbers(pixels: Uint8ClampedArray, shadowRadius: number, swirl: number, colors: Rgb[]) {
   const EMBERS = 14;
   const halfLength = shadowRadius * DISK_HALF_LENGTH;
   const halfWidth = shadowRadius * DISK_HALF_WIDTH;
@@ -251,8 +280,8 @@ function paintEmbers(pixels: Uint8ClampedArray, shadowRadius: number, swirl: num
     if (!isInsidePicture(place.x, place.y)) {
       continue;
     }
-    // Every third ember is white-hot; the rest are orange.
-    const color = HEAT_COLORS[i % 3 === 0 ? HOTTEST : 5];
+    // Every third ember is white-hot; the rest are warm accents.
+    const color = colors[i % 3 === 0 ? HOTTEST : 5];
     setPixel(pixels, place.x, place.y, color, 220);
   }
 }
@@ -374,13 +403,13 @@ export function drawMissileHit(context: CanvasRenderingContext2D, secondsSinceHi
     const angle = i * Math.PI / 12 + secondsSinceHit * 2;
     const isBig = i % 3 === 0;
     const distance = isBig ? 18 + secondsSinceHit * 22 : 13 + secondsSinceHit * 9;
-    context.fillStyle = i % 2 === 0 ? "#d18bff" : "#99f4ff";
+    context.fillStyle = i % 2 === 0 ? "#b8a3ff" : "#67d4f6";
     drawHitBlock(context, scale, Math.cos(angle) * distance, Math.sin(angle) * distance * 0.8, isBig ? 3 : 2, 2);
   }
 
-  // A jagged crack of light down the shadow: white at first, then violet.
+  // A jagged crack of light down the shadow: ice-white at first, then cosmic violet.
   context.globalAlpha = strength * strength;
-  context.fillStyle = secondsSinceHit < 0.12 ? "#f1ffff" : "#b2a1ff";
+  context.fillStyle = secondsSinceHit < 0.12 ? "#f2ffff" : "#9a82f5";
   for (let i = 0; i < 7; i++) {
     drawHitBlock(context, scale, -5 + (i % 3) * 2, -10 + i * 3, 3, 4);
     if (i > 2 && i < 6) {

@@ -19,21 +19,40 @@ export type Twinkle = {
   delay: number; // How long after the page loads it starts, in seconds, so they are not all in step.
 };
 
+// A star's colour temperature index into Sky.tsx's palette:
+// 0 = base cream (--star), 1 = cool ice (--star-cool), 2 = warm gold (--star-warm), 3 = soft rose (--star-rose).
+export type StarTint = 0 | 1 | 2 | 3;
+
+function pickTint(roll: number): StarTint {
+  if (roll < 0.54) {
+    return 0;
+  }
+  if (roll < 0.76) {
+    return 1;
+  }
+  if (roll < 0.91) {
+    return 2;
+  }
+  return 3;
+}
+
 type ScrollingStar = Twinkle & {
   across: number; // How far across the screen: 0 is the left edge, 1 the right.
   down: number; // How far down the star field, in pixels.
   size: number; // pixels
+  tint: StarTint;
 };
 
 // The three layers of scrolling stars, far to near. `holdsBack` is the share
 // of the page's scrolling a layer does not follow: far-away things seem to
 // move less, so the highest number looks furthest away.
 export const SCROLLING_LAYERS = [
-  { count: 80, holdsBack: 0.5, smallest: 1, largest: 2, brightness: 0.55, seed: 1 },
-  { count: 50, holdsBack: 0.35, smallest: 1.5, largest: 3, brightness: 0.75, seed: 2 },
-  { count: 25, holdsBack: 0.2, smallest: 2, largest: 4, brightness: 0.95, seed: 3 },
+  { count: 96, holdsBack: 0.52, smallest: 1, largest: 2, brightness: 0.55, seed: 1 },
+  { count: 58, holdsBack: 0.35, smallest: 1.5, largest: 3, brightness: 0.78, seed: 2 },
+  { count: 30, holdsBack: 0.2, smallest: 2, largest: 4, brightness: 0.95, seed: 3 },
 ].map((layer) => {
   const random = randomNumbers(layer.seed);
+  const tintRandom = randomNumbers(layer.seed + 100);
   const stars: ScrollingStar[] = [];
   for (let i = 0; i < layer.count; i++) {
     // The order of these lines matters: each one takes the next random number.
@@ -42,7 +61,8 @@ export const SCROLLING_LAYERS = [
     const size = layer.smallest + random() * (layer.largest - layer.smallest);
     const twinkleSeconds = 2 + random() * 3;
     const delay = random() * 4;
-    stars.push({ across, down, size, twinkleSeconds, delay });
+    const tint = pickTint(tintRandom());
+    stars.push({ across, down, size, twinkleSeconds, delay, tint });
   }
   return { ...layer, stars };
 });
@@ -54,21 +74,24 @@ type PinnedStar = Twinkle & {
 };
 
 // Small square dots.
-export const DOTS: (PinnedStar & { size: number })[] = [];
+export const DOTS: (PinnedStar & { size: number; tint: StarTint })[] = [];
 const dotRandom = randomNumbers(13);
-for (let i = 0; i < 140; i++) {
+const dotTintRandom = randomNumbers(113);
+for (let i = 0; i < 150; i++) {
   const across = (dotRandom() * 99 + 0.5) / 100;
   const down = (dotRandom() * 99 + 0.5) / 100;
   const size = 2 + Math.floor(dotRandom() * 2) * 2; // 2 or 4 pixels
   const twinkleSeconds = 2.5 + dotRandom() * 4.5;
   const delay = dotRandom() * 4;
-  DOTS.push({ across, down, size, twinkleSeconds, delay });
+  const tint = pickTint(dotTintRandom());
+  DOTS.push({ across, down, size, twinkleSeconds, delay, tint });
 }
 
 // Plus-shaped sparkles. Nearly half are big.
-export const SPARKLES: (PinnedStar & { isBig: boolean })[] = [];
+export const SPARKLES: (PinnedStar & { isBig: boolean; tint: StarTint })[] = [];
 const sparkleRandom = randomNumbers(7);
-for (let i = 0; i < 40; i++) {
+const sparkleTintRandom = randomNumbers(107);
+for (let i = 0; i < 44; i++) {
   const across = (sparkleRandom() * 96 + 2) / 100;
   const down = (sparkleRandom() * 98 + 1) / 100;
   const twinkleSeconds = 2.4 + sparkleRandom() * 3;
@@ -77,16 +100,19 @@ for (let i = 0; i < 40; i++) {
   // One number is thrown away. An older version of the sparkles used it, and
   // skipping it here keeps every later sparkle where it has always been.
   sparkleRandom();
-  SPARKLES.push({ across, down, twinkleSeconds, delay, isBig });
+  const tint = pickTint(sparkleTintRandom());
+  SPARKLES.push({ across, down, twinkleSeconds, delay, isBig, tint });
 }
 
-// Five large coloured stars, placed by hand.
-export const BRIGHT_STARS: (PinnedStar & { color: string })[] = [
-  { across: 0.18, down: 0.24, color: "#ffd6a0", twinkleSeconds: 3.4, delay: 0 },
-  { across: 0.78, down: 0.42, color: "#aaddff", twinkleSeconds: 4.2, delay: 1 },
-  { across: 0.32, down: 0.72, color: "#ffffff", twinkleSeconds: 5, delay: 2 },
-  { across: 0.62, down: 0.18, color: "#ff9aa9", twinkleSeconds: 3.8, delay: 0.6 },
-  { across: 0.06, down: 0.58, color: "#c0e0ff", twinkleSeconds: 4.6, delay: 1.4 },
+// Seven large coloured observatory beacon stars, placed by hand.
+export const BRIGHT_STARS: (PinnedStar & { color: string; halo: string })[] = [
+  { across: 0.17, down: 0.22, color: "#ffd89b", halo: "rgba(255, 216, 155, 0.28)", twinkleSeconds: 3.4, delay: 0 },
+  { across: 0.79, down: 0.41, color: "#bfe6ff", halo: "rgba(103, 212, 246, 0.28)", twinkleSeconds: 4.2, delay: 1 },
+  { across: 0.32, down: 0.72, color: "#fffaf0", halo: "rgba(240, 202, 125, 0.24)", twinkleSeconds: 5, delay: 2 },
+  { across: 0.63, down: 0.17, color: "#ffb8d0", halo: "rgba(240, 131, 87, 0.26)", twinkleSeconds: 3.8, delay: 0.6 },
+  { across: 0.06, down: 0.58, color: "#a8e8ff", halo: "rgba(103, 212, 246, 0.25)", twinkleSeconds: 4.6, delay: 1.4 },
+  { across: 0.91, down: 0.14, color: "#f0ca7d", halo: "rgba(240, 202, 125, 0.25)", twinkleSeconds: 4.0, delay: 2.3 },
+  { across: 0.88, down: 0.79, color: "#c9beff", halo: "rgba(154, 130, 245, 0.26)", twinkleSeconds: 4.4, delay: 0.9 },
 ];
 
 // On phones the constellations are drawn 1.8 times wider than the screen, so

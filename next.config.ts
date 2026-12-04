@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   // With no server, that must be switched off. scripts/prepare-assets.mjs
   // makes the pictures the right size beforehand instead.
   images: { unoptimized: true },
+  // Clean security & runtime defaults that remain compatible with static export.
+  poweredByHeader: false,
+  reactStrictMode: true,
+  compress: true,
 };
 
 export default nextConfig;

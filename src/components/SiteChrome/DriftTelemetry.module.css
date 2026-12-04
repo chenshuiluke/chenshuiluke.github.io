@@ -1,0 +1,51 @@
+/* Three-column live drift, gravity, and beacon telemetry strip inside the 404 panel. */
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 2px solid var(--rule);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item dt {
+  font-size: 0.85rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.item dd {
+  font-size: 1.08rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.warm {
+  color: var(--warm-bright);
+}
+
+.gold {
+  color: var(--gold-bright);
+}
+
+.cyan {
+  color: var(--cyan-soft);
+}
+
+@media (max-width: 540px) {
+  .telemetry {
+    gap: 8px;
+  }
+  .item dd {
+    font-size: 0.92rem;
+  }
+}

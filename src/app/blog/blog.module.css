@@ -1,72 +1,151 @@
 /*
- * The blog's pages. Long text is set in a serif for comfortable reading;
- * everything around it (titles, labels, buttons, boxes) uses the same pixel
- * look as the home page. The shared pieces live in globals.css:
- * .title-screen, .pixel-panel and .pixel-button.
+ * The blog's pages ("Observatory Arcade" editorial styling).
+ * Long-form writing is set in Source Serif 4; titles, telemetry, chips, and
+ * frames reuse the shared pixel-editorial tokens and primitives from globals.css.
  */
 
 .page,
 .postWrap {
-  /* The widest a line of article text may be: about 70 letters, which is comfortable to read. */
+  /* Comfortable reading measure (~70 characters per line). */
   --measure: 680px;
 
   position: relative;
-  /* Above the comets, UFOs and planets, like the home page's content, so
-     nothing flies across the words. The layers are listed in globals.css. */
+  /* Above comets, UFOs, and planets so nothing crosses over readable text. */
   z-index: 18;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 120px 44px 60px;
+  padding: 112px 44px 72px;
   color: var(--ink);
   font-family: var(--font-serif), Georgia, "Times New Roman", serif;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-/* ---- Back button ---- */
+/* ---- Focus mode veil (sits behind .postWrap content, dims cosmic distractions) ---- */
+
+.focusVeil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--sky-zenith) 82%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-mid) var(--ease-snappy);
+}
+
+:global(html[data-reading-focus="true"]) .focusVeil {
+  opacity: 1;
+}
+
+/* ---- Compact back breadcrumb chip ---- */
+
+.backRow {
+  margin: 0 0 36px;
+}
 
 .back {
-  margin: 0 0 48px;
+  min-height: 36px;
+  padding: 5px 14px;
+  color: var(--cream);
 }
 
-/* ---- Top of a page: label, big title, one-line summary ---- */
+.backArrow {
+  display: inline-block;
+  color: var(--warm);
+  transition: transform var(--duration-fast) var(--ease-snappy);
+}
+
+.back:hover .backArrow,
+.back:focus-visible .backArrow {
+  transform: translateX(-3px);
+}
+
+/* ---- Page headers & soft cosmic focal backdrop for high contrast ---- */
 
 .masthead,
 .indexHeader {
+  position: relative;
   max-width: 880px;
-  margin: 0 auto 36px;
+  margin: 0 auto 40px;
   text-align: center;
+  scroll-margin-top: 108px;
 }
+
 .indexHeader {
-  margin-bottom: 56px;
+  margin-bottom: 52px;
 }
 
-/* The post's own little planet, above its title. */
+/* Soft dark radial veil behind headers so display copy stays crisp over bright nebula. */
+.masthead::before,
+.indexHeader::before {
+  content: "";
+  position: absolute;
+  inset: -44px -64px -36px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(6, 11, 22, 0.84) 0%,
+    rgba(7, 13, 25, 0.54) 48%,
+    transparent 76%
+  );
+  pointer-events: none;
+}
+
+/* The post's own planet emblem, floating in a soft cosmic halo. */
 .emblem {
-  width: 88px;
-  margin: 0 auto 20px;
+  position: relative;
+  width: 92px;
+  margin: 0 auto 22px;
+  filter:
+    drop-shadow(0 0 18px var(--glow-warm))
+    drop-shadow(0 6px 14px rgba(4, 8, 20, 0.65));
 }
 
-.kicker {
+.emblem::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  z-index: -1;
+  background: radial-gradient(
+    circle,
+    var(--glow-warm) 0%,
+    var(--glow-violet) 45%,
+    transparent 72%
+  );
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.kickerChip {
   margin-bottom: 18px;
-  font-family: var(--font-pixel), monospace;
-  font-size: 1.2rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  border-color: var(--border-warm);
+  color: var(--gold-bright);
+  letter-spacing: 0.2em;
+}
+
+.kickerStar {
   color: var(--warm);
 }
 
-/* The fill and shadow come from .title-screen in globals.css. */
+/* The warm 4-band fill and drop-shadow come from .title-screen in globals.css. */
 .title {
-  margin: 0 0 24px;
-  font-size: clamp(44px, 6.6vw, 92px);
+  margin: 0 0 22px;
+  font-size: clamp(42px, 6.2vw, 88px);
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
-/* An emphasised phrase gets a cooler set of bands. */
+
+/* An emphasised phrase gets the cool cyan-violet band fill. */
 .title em {
   font-style: normal;
-  background-image: linear-gradient(#f4feff 0 30%, #a9e8ff 30% 52%, #79b8ff 52% 74%, #8a84f0 74%);
+  background-image: linear-gradient(
+    #f5ffff 0 28%,
+    #aceeff 28% 52%,
+    #70baff 52% 75%,
+    #8e82f5 75%
+  );
   -webkit-background-clip: text;
   background-clip: text;
 }
@@ -74,48 +153,71 @@
 .deck {
   max-width: 640px;
   margin: 0 auto 28px;
-  font-size: clamp(18px, 1.6vw, 22px);
-  line-height: 1.5;
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 1.56;
   color: var(--ink-soft);
+  text-shadow: 0 2px 14px rgba(6, 11, 22, 0.9);
   text-wrap: pretty;
 }
 
+/* ---- Framed high-contrast byline strip ---- */
+
 .byline {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 44px;
+  gap: 8px 18px;
+  margin: 0 auto 12px;
+  padding: 9px 20px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-panel);
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  box-shadow: inset 0 1px 0 var(--bevel-top), 3px 3px 0 var(--pixel-shadow);
   font-family: var(--font-pixel), monospace;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-mute);
+  color: var(--ink-soft);
 }
-.byline .author {
-  color: var(--ink);
+
+.bylineItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
-.byline .dot {
+
+.bylineItem + .bylineItem::before {
+  content: "";
+  display: inline-block;
   width: 4px;
   height: 4px;
+  margin-right: 10px;
   background: var(--warm);
+}
+
+.author {
+  color: var(--cream);
 }
 
 /* ---- Cover picture ---- */
 
 .heroFig {
   max-width: 1080px;
-  margin: 0 auto 56px;
+  margin: 0 auto 52px;
 }
+
 .heroFig .frame {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 2px solid var(--panel-border);
-  box-shadow: 4px 4px var(--pixel-shadow);
-  background: #0c1530;
+  border: 2px solid var(--border-default);
+  box-shadow: var(--shadow-panel);
+  background: var(--sky-zenith);
 }
+
 .heroFig .frame img {
   position: absolute;
   inset: 0;
@@ -124,93 +226,162 @@
   object-fit: cover;
 }
 
-/* ---- The article: a panel, so the text never sits on moving stars ---- */
+/* ---- Article shell + reading surface: deep obsidian glass over the starfield ---- */
+
+.articleShell {
+  position: relative;
+  scroll-margin-top: 108px;
+}
+
+.landmark {
+  scroll-margin-top: 108px;
+}
 
 .body {
-  max-width: calc(var(--measure) + 96px);
+  position: relative;
+  max-width: calc(var(--measure) + 104px);
   margin: 0 auto;
-  padding: 44px 48px 36px;
-  font-size: 19px;
-  line-height: 1.72;
-  color: #dde2ec;
+  padding: 48px 52px 40px;
+  background: var(--surface-panel-strong);
+  font-size: calc(19px * var(--prose-scale, 1));
+  line-height: 1.78;
+  font-optical-sizing: auto;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+/* Subtle top warm-to-gold observatory hairline along the article frame. */
+.body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--warm) 0%,
+    var(--gold) 50%,
+    var(--cyan) 100%
+  );
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 .prose > :first-child {
   margin-top: 0;
 }
+
 .prose > :last-child {
   margin-bottom: 0;
 }
+
 .prose p {
-  margin: 0 0 1.4em;
+  margin: 0 0 1.45em;
   text-wrap: pretty;
 }
-/* The opening paragraph is a little larger. */
+
+/* Editorial lead opening paragraph. */
 .prose > p:first-of-type {
-  font-size: 21px;
-  line-height: 1.6;
+  font-size: calc(21px * var(--prose-scale, 1));
+  line-height: 1.66;
+  color: var(--cream);
 }
+
 .prose a {
   color: var(--gold);
   text-decoration: none;
-  border-bottom: 2px solid #e9c78966;
-  transition: border-color 0.2s, color 0.2s;
+  border-bottom: 2px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  transition:
+    border-color var(--duration-fast) var(--ease-snappy),
+    color var(--duration-fast) var(--ease-snappy);
 }
+
 .prose a:hover {
-  border-color: var(--gold);
+  border-color: var(--gold-bright);
   color: var(--gold-bright);
 }
+
 .prose strong {
-  color: var(--ink);
+  color: var(--cream);
   font-weight: 700;
 }
+
+.prose em {
+  color: #f3f6fc;
+}
+
 .prose h2 {
-  margin: 52px 0 16px;
+  margin: 56px 0 18px;
   font-weight: 600;
   font-size: 30px;
-  line-height: 1.2;
+  line-height: 1.22;
   letter-spacing: -0.01em;
-  color: var(--ink);
+  color: var(--cream);
+  text-wrap: balance;
+  scroll-margin-top: 108px;
 }
-/* A short solid bar above each section heading. */
+
+/* Dual-tone warm accent bar above each section heading. */
 .prose h2::before {
   content: "";
   display: block;
-  width: 32px;
+  width: 40px;
   height: 4px;
   margin-bottom: 16px;
-  background: var(--warm);
+  background: linear-gradient(90deg, var(--warm), var(--gold));
 }
+
 .prose h3 {
-  margin: 36px 0 12px;
+  margin: 38px 0 12px;
   font-family: var(--font-pixel), monospace;
   font-weight: 400;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold);
+  scroll-margin-top: 108px;
 }
+
+.prose h3::before {
+  content: "◆ ";
+  color: var(--warm);
+  font-size: 0.85em;
+}
+
 .prose ul,
 .prose ol {
-  margin: 0 0 1.4em;
+  margin: 0 0 1.45em;
   padding-left: 1.6em;
 }
+
 .prose li {
-  margin: 0.4em 0;
+  margin: 0.45em 0;
 }
+
+.prose li::marker {
+  color: var(--warm);
+}
+
+/* Framed observatory callout blockquote. */
 .prose blockquote {
   margin: 40px 0;
-  padding: 8px 0 8px 28px;
+  padding: 20px 26px;
+  border: 1.5px solid var(--border-subtle);
   border-left: 4px solid var(--warm);
+  background: var(--surface-elevated);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 3px 3px 0 var(--pixel-shadow);
   font-style: italic;
-  font-size: 26px;
-  line-height: 1.34;
-  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.42;
+  color: var(--cream);
   text-wrap: balance;
 }
+
 .prose blockquote p {
   margin: 0;
 }
+
 .prose blockquote cite {
   display: block;
   margin-top: 12px;
@@ -219,141 +390,354 @@
   font-size: 1.05rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-mute);
+  color: var(--gold);
 }
+
 .prose hr {
-  margin: 2.5em 0;
+  height: 2px;
+  margin: 2.8em 0;
   border: 0;
-  border-top: 2px solid var(--rule);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--rule) 18%,
+    var(--border-highlight) 50%,
+    var(--rule) 82%,
+    transparent 100%
+  );
 }
+
 .prose img,
 .prose video {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 1.75em auto;
-  border: 2px solid var(--panel-border);
-  box-shadow: 4px 4px var(--pixel-shadow);
+  margin: 1.85em auto;
+  border: 2px solid var(--border-default);
+  box-shadow: var(--shadow-panel);
 }
+
+.prose table {
+  width: 100%;
+  margin: 1.85em 0;
+  border-collapse: collapse;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 0.94rem;
+}
+
+.prose th,
+.prose td {
+  padding: 10px 14px;
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.prose th {
+  background: var(--surface-elevated);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
 .prose code {
-  padding: 0.15em 0.4em;
-  background: #ffffff10;
+  padding: 0.14em 0.42em;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85em;
+  font-size: 0.84em;
   color: var(--gold-bright);
 }
-.prose pre {
-  margin: 1.75em 0;
-  padding: 1.25em 1.4em;
-  overflow-x: auto;
-  border: 2px solid var(--rule);
-  background: #080c18;
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 14px;
-  line-height: 1.6;
-}
+
 .prose pre code {
   padding: 0;
+  border: 0;
   background: transparent;
   color: inherit;
   font-size: inherit;
 }
+
 .prose figure[data-rehype-pretty-code-figure] {
-  margin: 1.75em 0;
+  margin: 1.85em 0;
 }
 
-/* Three sparkles mark the end of the article. */
+.prose figure[data-rehype-pretty-code-figure] > div {
+  margin: 0;
+}
+
+.prose figcaption[data-rehype-pretty-code-title] {
+  padding: 8px 14px;
+  border: 2px solid var(--border-default);
+  border-bottom: 0;
+  background: var(--surface-elevated);
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: var(--cyan-soft);
+}
+
+.prose [data-highlighted-line] {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  border-left: 2px solid var(--cyan);
+  padding-left: 10px;
+  margin-left: -12px;
+}
+
+/* Framed three-sparkle endmark at the foot of each article. */
 .endmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
   margin: 44px 0 0;
-  text-align: center;
-  color: var(--warm);
-  font-size: 16px;
-  letter-spacing: 0.9em;
-  text-indent: 0.9em;
 }
 
-/* ---- Rows of tag buttons ---- */
+.endmarkLine {
+  flex: 1;
+  max-width: 96px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-default), transparent);
+  transition:
+    background var(--duration-mid) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy);
+}
+
+.endmarkGlyphs {
+  color: var(--warm);
+  font-size: 15px;
+  letter-spacing: 0.45em;
+  text-indent: 0.45em;
+  text-shadow: 0 0 12px var(--glow-warm);
+  transition:
+    color var(--duration-mid) var(--ease-snappy),
+    text-shadow var(--duration-mid) var(--ease-snappy),
+    transform var(--duration-mid) var(--ease-snappy);
+}
+
+:global(html[data-reading-complete="true"]) .endmarkLine {
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  box-shadow: 0 0 10px var(--glow-gold);
+}
+
+:global(html[data-reading-complete="true"]) .endmarkGlyphs {
+  color: var(--gold-bright);
+  text-shadow:
+    0 0 16px var(--glow-gold),
+    0 0 28px var(--glow-warm);
+  transform: scale(1.08);
+}
+
+/* ---- Compact tag chip clusters ---- */
+
+.tagNav {
+  max-width: 760px;
+  margin: 26px auto 0;
+}
 
 .postTags,
 .tagBar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin: 32px 0 0;
+  gap: 9px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* ---- Lists of posts ---- */
+.postTags {
+  max-width: calc(var(--measure) + 104px);
+  margin: 30px auto 0;
+}
+
+/* ---- Index sections & dividers ---- */
+
+.featuredSection {
+  margin-bottom: 52px;
+}
+
+.archiveSection {
+  margin-top: 8px;
+}
 
 .indexHead {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 28px;
+  gap: 12px;
+  margin-bottom: 24px;
   padding-bottom: 10px;
   border-bottom: 2px solid var(--rule);
   font-family: var(--font-pixel), monospace;
 }
+
+.indexHead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 72px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--warm), var(--gold));
+}
+
 .indexHeadTitle {
   margin: 0;
   font-weight: 400;
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   letter-spacing: 0.06em;
-  color: var(--ink);
+  color: var(--cream);
+  text-shadow: 2px 2px #262044;
 }
-/* "3 posts", beside the list heading and under a tag page's title. */
+
 .postCount {
   font-family: var(--font-pixel), monospace;
-  font-size: 1.15rem;
-  letter-spacing: 0.18em;
+  font-size: 1.12rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-mute);
 }
-/* Tag pages: title on the left, post count under it. */
+
+/* ---- Tag archive pages ---- */
+
 .header {
+  position: relative;
   margin-bottom: 36px;
 }
-.header .title {
-  margin-bottom: 12px;
-  font-size: clamp(40px, 5.6vw, 72px);
+
+.header::before {
+  content: "";
+  position: absolute;
+  inset: -28px -32px -20px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 25% 40%,
+    rgba(6, 11, 22, 0.8) 0%,
+    rgba(7, 13, 25, 0.45) 55%,
+    transparent 82%
+  );
+  pointer-events: none;
 }
+
+.tagTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--rule);
+}
+
+.header .title {
+  margin: 0;
+  font-size: clamp(40px, 5.4vw, 72px);
+}
+
+.tagSwitcher {
+  margin-top: 20px;
+}
+
+.tagSwitcherList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- Responsive breakpoints ---- */
 
 @media (max-width: 900px) {
   .page,
   .postWrap {
-    padding: 104px 24px 48px;
+    padding: 98px 24px 56px;
+  }
+
+  .masthead::before,
+  .indexHeader::before {
+    inset: -28px -20px -24px;
   }
 }
 
 @media (max-width: 700px) {
   .prose blockquote {
-    font-size: 22px;
-    padding-left: 20px;
+    font-size: 20px;
+    padding: 16px 20px;
+  }
+
+  .body {
+    padding: 36px 30px 32px;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 660px) {
+  /* Nav stacks into 2 rows at <= 660px, so give blog headers crisp top breathing room. */
   .page,
   .postWrap {
-    padding: 92px 14px 40px;
+    padding-top: 124px;
   }
+}
+
+@media (max-width: 540px) {
+  .page,
+  .postWrap {
+    padding: 124px 16px 44px;
+  }
+
+  .backRow {
+    margin-bottom: 26px;
+  }
+
+  .indexHeader {
+    margin-bottom: 40px;
+  }
+
+  .emblem {
+    width: 76px;
+    margin-bottom: 16px;
+  }
+
+  .byline {
+    padding: 8px 14px;
+    gap: 6px 14px;
+    font-size: 1rem;
+  }
+
+  /* Avoid dangling leading separators when byline wraps on narrow screens. */
+  .bylineItem + .bylineItem::before {
+    display: none;
+  }
+
+  .tagBar,
+  .tagSwitcherList,
+  .postTags {
+    gap: 7px;
+  }
+
   .body {
     padding: 28px 20px 26px;
-    font-size: 17px;
+    font-size: calc(17px * var(--prose-scale, 1));
+    line-height: 1.72;
   }
+
   .prose > p:first-of-type {
-    font-size: 18px;
+    font-size: calc(18.5px * var(--prose-scale, 1));
   }
+
   .prose h2 {
+    margin-top: 42px;
     font-size: 24px;
   }
-  .back {
-    margin-bottom: 32px;
-  }
+
   .indexHead {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .featuredSection {
+    margin-bottom: 38px;
   }
 }

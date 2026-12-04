@@ -1,125 +1,173 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { GravityText } from "@/components/GravityText/GravityText";
+import type { Dispatch, KeyboardEvent, PointerEvent, SetStateAction } from "react";
+import { CarouselControls, CarouselHeader, CarouselHintBar, SlideCard, type PostPreview } from "./CarouselParts";
 import styles from "./RecentPostsCarousel.module.css";
 
-// The "From the blog" box on the home page: it shows one post at a time and
-// moves to the next every few seconds. RecentPosts.tsx chooses the posts.
+// The "From the blog" showcase on the home page: shows one post at a time and
+// advances every few seconds. RecentPosts.tsx selects the posts at build time.
 //
-// It stops moving by itself while the visitor is pointing at it, has clicked
-// into it, has pressed Pause, has asked their device for less motion, or is
-// looking at another tab. Nobody should have a headline pulled away mid-read.
+// Auto-advance pauses while the visitor is hovering, has keyboard focus inside,
+// pressed Pause, enabled reduced motion, or switched to another browser tab.
+// Supports keyboard Left/Right navigation, 60fps cursor spotlight, and micro-tilt.
 
 const SECONDS_PER_POST = 8;
+const MAX_TILT_DEG = 1.5;
 
-type PostPreview = { title: string; summary: string; permalink: string };
+function playUiClick() {
+  window.dispatchEvent(new CustomEvent("observatory:sfx", { detail: { type: "click" } }));
+}
 
-export function RecentPostsCarousel({ posts }: { posts: PostPreview[] }) {
-  // Which post is showing: 0 is the first.
-  const [shownIndex, setShownIndex] = useState(0);
-  const [pausedByButton, setPausedByButton] = useState(false);
-  const [mouseIsOver, setMouseIsOver] = useState(false);
-  const [keyboardIsInside, setKeyboardIsInside] = useState(false);
+function updateSpotlightAndTilt(event: PointerEvent<HTMLElement>) {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const x = Math.round(event.clientX - bounds.left);
+  const y = Math.round(event.clientY - bounds.top);
+  const ratioX = bounds.width > 0 ? (event.clientX - bounds.left) / bounds.width : 0.5;
+  const ratioY = bounds.height > 0 ? (event.clientY - bounds.top) / bounds.height : 0.5;
+  const rotateY = ((ratioX - 0.5) * 2 * MAX_TILT_DEG).toFixed(2);
+  const rotateX = ((0.5 - ratioY) * 2 * MAX_TILT_DEG).toFixed(2);
+  event.currentTarget.style.setProperty("--mx", `${x}px`);
+  event.currentTarget.style.setProperty("--my", `${y}px`);
+  event.currentTarget.style.setProperty("--rx", `${rotateX}deg`);
+  event.currentTarget.style.setProperty("--ry", `${rotateY}deg`);
+}
 
-  // Moves forward or back by `steps` posts, wrapping round at either end.
-  function showAnother(steps: number) {
-    setShownIndex((current) => (current + steps + posts.length) % posts.length);
-  }
+function resetTilt(event: PointerEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty("--rx", "0deg");
+  event.currentTarget.style.setProperty("--ry", "0deg");
+}
 
-  // Runs the timer that moves to the next post. React runs this again
-  // whenever one of the values in the list at the bottom changes.
+function useAutoAdvance(
+  count: number,
+  paused: boolean,
+  setShownIndex: Dispatch<SetStateAction<number>>,
+) {
   useEffect(() => {
-    const visitorIsReading = pausedByButton || mouseIsOver || keyboardIsInside;
-    if (posts.length < 2 || visitorIsReading) {
+    if (count < 2 || paused) {
       return;
     }
     const wantsLessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: ReturnType<typeof setInterval> | undefined;
 
-    // Starts the timer, unless the visitor wants less motion or is on another tab.
     function startOrStopTimer() {
       clearInterval(timer);
       if (wantsLessMotion.matches || document.hidden) {
         return;
       }
       timer = setInterval(() => {
-        setShownIndex((current) => (current + 1) % posts.length);
+        setShownIndex((current) => (current + 1) % count);
       }, SECONDS_PER_POST * 1000);
     }
 
     startOrStopTimer();
     wantsLessMotion.addEventListener("change", startOrStopTimer);
     document.addEventListener("visibilitychange", startOrStopTimer);
-    // React calls this to tidy up before running the effect again, and when the box goes away.
     return () => {
       clearInterval(timer);
       wantsLessMotion.removeEventListener("change", startOrStopTimer);
       document.removeEventListener("visibilitychange", startOrStopTimer);
     };
-  }, [posts.length, pausedByButton, mouseIsOver, keyboardIsInside]);
+  }, [count, paused, setShownIndex]);
+}
+
+export function RecentPostsCarousel({ posts }: { posts: PostPreview[] }) {
+  const [shownIndex, setShownIndex] = useState(0);
+  const [pausedByButton, setPausedByButton] = useState(false);
+  const [mouseIsOver, setMouseIsOver] = useState(false);
+  const [keyboardIsInside, setKeyboardIsInside] = useState(false);
+
+  const visitorIsReading = pausedByButton || mouseIsOver || keyboardIsInside;
+
+  function showAnother(steps: number) {
+    playUiClick();
+    setShownIndex((current) => (current + steps + posts.length) % posts.length);
+  }
+
+  function selectSlide(targetIndex: number) {
+    playUiClick();
+    setShownIndex(targetIndex);
+  }
+
+  function togglePause() {
+    playUiClick();
+    setPausedByButton((current) => !current);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (posts.length < 2) {
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      showAnother(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      showAnother(1);
+    }
+  }
+
+  useAutoAdvance(posts.length, visitorIsReading, setShownIndex);
 
   if (posts.length === 0) {
     return null;
   }
-  const post = posts[shownIndex % posts.length];
-  const position = (shownIndex % posts.length) + 1;
-  // "01 / 03"
+
+  const activeIndex = shownIndex % posts.length;
+  const post = posts[activeIndex];
+  const position = activeIndex + 1;
   const counter = `${String(position).padStart(2, "0")} / ${String(posts.length).padStart(2, "0")}`;
-  // Screen readers announce the new post only when the visitor changed it
-  // themselves. Otherwise they would be interrupted every few seconds.
   const announceChanges = pausedByButton || keyboardIsInside ? "polite" : "off";
 
   return (
-    <section
-      className={`pixel-panel ${styles.section}`}
-      aria-labelledby="recent-posts-heading"
-      aria-roledescription="carousel"
-      onMouseEnter={() => setMouseIsOver(true)}
-      onMouseLeave={() => setMouseIsOver(false)}
-      onFocusCapture={() => setKeyboardIsInside(true)}
-      onBlurCapture={(event) => {
-        // Focus moving from one button inside the box to another does not count as leaving.
-        const movedOutside = !event.currentTarget.contains(event.relatedTarget);
-        if (movedOutside) {
-          setKeyboardIsInside(false);
-        }
-      }}
-    >
-      <header className={styles.header}>
-        <h2 id="recent-posts-heading"><GravityText>From the blog</GravityText></h2>
-        <Link href="/blog"><span data-hole-text>All posts ↗</span></Link>
-      </header>
+    <div className={styles.carouselWrap}>
+      <section
+        className={`pixel-panel ${styles.section}`}
+        aria-labelledby="recent-posts-heading"
+        aria-roledescription="carousel"
+        onPointerMove={updateSpotlightAndTilt}
+        onPointerLeave={resetTilt}
+        onKeyDown={handleKeyDown}
+        onMouseEnter={() => setMouseIsOver(true)}
+        onMouseLeave={() => setMouseIsOver(false)}
+        onFocusCapture={() => setKeyboardIsInside(true)}
+        onBlurCapture={(event) => {
+          const movedOutside = !event.currentTarget.contains(event.relatedTarget);
+          if (movedOutside) {
+            setKeyboardIsInside(false);
+          }
+        }}
+      >
+        <div className={styles.spotlight} aria-hidden="true" />
+        <CarouselHeader visitorIsReading={visitorIsReading} />
 
-      <div aria-live={announceChanges} aria-atomic="true">
-        {/* `key` makes React treat each post as a new element, so the fade-in plays again. */}
-        <article
-          key={post.permalink}
-          className={styles.card}
-          aria-roledescription="slide"
-          aria-label={`${position} of ${posts.length}`}
-        >
-          <h3 className={styles.title}>
-            <Link href={post.permalink}><GravityText>{post.title}</GravityText></Link>
-          </h3>
-          <p className={styles.summary}><GravityText>{post.summary}</GravityText></p>
-          <Link className={styles.read} href={post.permalink}>
-            <span data-hole-text>Read the story <span aria-hidden="true">→</span></span>
-          </Link>
-        </article>
-      </div>
+        {posts.length > 1 && (
+          <div className={styles.progressTrack} aria-hidden="true">
+            <div
+              key={activeIndex}
+              className={`${styles.progressBar} ${visitorIsReading ? styles.progressPaused : ""}`}
+              style={{ animationDuration: `${SECONDS_PER_POST}s` }}
+            />
+          </div>
+        )}
 
-      {posts.length > 1 && (
-        <div className={styles.controls}>
-          <button type="button" onClick={() => setPausedByButton(!pausedByButton)} aria-pressed={pausedByButton}>
-            <span data-hole-text>{pausedByButton ? "Play previews" : "Pause previews"}</span>
-          </button>
-          <span className={styles.counter} aria-hidden="true">{counter}</span>
-          <button type="button" aria-label="Previous blog preview" onClick={() => showAnother(-1)}>←</button>
-          <button type="button" aria-label="Next blog preview" onClick={() => showAnother(1)}>→</button>
+        <div aria-live={announceChanges} aria-atomic="true">
+          <SlideCard key={post.permalink} post={post} position={position} total={posts.length} />
         </div>
-      )}
-    </section>
+
+        {posts.length > 1 && (
+          <CarouselControls
+            posts={posts}
+            activeIndex={activeIndex}
+            counter={counter}
+            pausedByButton={pausedByButton}
+            onTogglePause={togglePause}
+            onSelectSlide={selectSlide}
+            onStep={showAnother}
+          />
+        )}
+      </section>
+      <CarouselHintBar />
+    </div>
   );
 }

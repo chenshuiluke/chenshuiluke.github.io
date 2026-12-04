@@ -26,22 +26,15 @@
 //   4. Bending round the hole      bendCloudsRoundHole
 //   5. What Sky.tsx calls          createNebula, drawNebula
 import { bendingReach, holeOnScreen, whereLightCameFrom } from "./black-hole";
-import { createCanvas, ditherThreshold, packColorFromHex, randomNumbers, scalePackedColor, smoothNoise, wrapAround } from "./pixel-art";
+import type { CosmosTheme } from "./cosmos-theme";
+import { NEBULA_SHADES, packLayerColors, type ColorSetName } from "./nebula-palettes";
+import { createCanvas, ditherThreshold, randomNumbers, scalePackedColor, smoothNoise, wrapAround } from "./pixel-art";
 
 // ---- 1. Settings ----
 
 // Each pixel of the cloud pictures covers this many screen pixels each way.
 const SCREEN_PIXELS_PER_CLOUD_PIXEL = 4;
-
-// The cloud colours. Each list runs from barely-there to the bright middle of a cloud.
-const COLOR_SETS = {
-  violet: ["#121735", "#1b1d4b", "#282564", "#3b3082", "#56419e", "#7a5aba"],
-  blue: ["#0e1a33", "#132647", "#1a355f", "#234a7c", "#32649a", "#4c86b4"],
-  teal: ["#0c1f2c", "#0f2e3a", "#14434a", "#1c5e5e", "#2d8275", "#52a88c"],
-  rose: ["#1d1430", "#33183f", "#521f4f", "#7a2c60", "#a84a78", "#d27a8e"],
-};
-type ColorSetName = keyof typeof COLOR_SETS;
-const SHADES = COLOR_SETS.violet.length; // Six shades in each set.
+const SHADES = NEBULA_SHADES;
 
 type LayerSettings = {
   seed: number; // Start number for the random surface (see randomNumbers). Change it for different clouds.
@@ -56,10 +49,12 @@ type LayerSettings = {
 };
 
 const LAYERS: LayerSettings[] = [
-  // The far layer: large, slow clouds.
-  { seed: 11, width: 384, height: 288, cloudsAcross: 3, cloudStartsAt: 0.53, brightestAt: 0.8, colorSets: ["violet", "blue", "teal"], scrollShare: 0.08, secondsPerDriftStep: 3 },
-  // The near layer: smaller, quicker, sparser.
-  { seed: 29, width: 320, height: 256, cloudsAcross: 4, cloudStartsAt: 0.6, brightestAt: 0.84, colorSets: ["rose", "violet", "blue"], scrollShare: 0.2, secondsPerDriftStep: -1.7 },
+  // The far layer: broad, deep midnight-indigo, cobalt, and aurora-teal clouds.
+  { seed: 11, width: 384, height: 288, cloudsAcross: 3, cloudStartsAt: 0.5, brightestAt: 0.8, colorSets: ["violet", "blue", "teal"], scrollShare: 0.07, secondsPerDriftStep: 3.2 },
+  // The mid layer: delicate luminous stardust wisps of teal, amber, and violet.
+  { seed: 47, width: 256, height: 256, cloudsAcross: 2, cloudStartsAt: 0.68, brightestAt: 0.9, colorSets: ["teal", "amber", "violet"], scrollShare: 0.13, secondsPerDriftStep: 4.5 },
+  // The near layer: smaller, quicker coral-rose, violet, and deep-blue wisps.
+  { seed: 29, width: 320, height: 256, cloudsAcross: 4, cloudStartsAt: 0.59, brightestAt: 0.84, colorSets: ["rose", "violet", "blue"], scrollShare: 0.2, secondsPerDriftStep: -1.7 },
 ];
 
 const SECONDS_BETWEEN_SHIMMERS = 0.15;
@@ -107,29 +102,29 @@ function measureClouds(settings: LayerSettings) {
 
   const thickness = new Float32Array(width * height);
   const patch = new Float32Array(width * height);
+  const invWidth = 1 / width;
+  const invHeight = 1 / height;
+  // Total weight of [0.5, 0.25, 0.125, 0.0625] = 0.9375, hoisted outside the pixel loop.
+  const invTotalWeight = 1 / 0.9375;
   for (let y = 0; y < height; y++) {
+    const down = y * invHeight;
+    const rowOffset = y * width;
     for (let x = 0; x < width; x++) {
-      const across = x / width;
-      const down = y / height;
+      const across = x * invWidth;
       const nudgedAcross = across + (nudgeAcross(across, down) - 0.5) * 0.2;
       const nudgedDown = down + (nudgeDown(across, down) - 0.5) * 0.2;
-      // Add the four surfaces together. Each finer one counts for half as much as the one before.
-      let total = 0;
-      let weight = 0.5;
-      let totalWeight = 0;
-      for (const surface of surfaces) {
-        total += surface(nudgedAcross, nudgedDown) * weight;
-        totalWeight += weight;
-        weight /= 2;
-      }
-      thickness[y * width + x] = total / totalWeight;
-      patch[y * width + x] = patches(across, down);
+      const total = surfaces[0](nudgedAcross, nudgedDown) * 0.5
+        + surfaces[1](nudgedAcross, nudgedDown) * 0.25
+        + surfaces[2](nudgedAcross, nudgedDown) * 0.125
+        + surfaces[3](nudgedAcross, nudgedDown) * 0.0625;
+      thickness[rowOffset + x] = total * invTotalWeight;
+      patch[rowOffset + x] = patches(across, down);
     }
   }
   return { thickness, patch };
 }
 
-function createCloudLayer(settings: LayerSettings): CloudLayer {
+function createCloudLayer(settings: LayerSettings, theme: CosmosTheme): CloudLayer {
   const { width, height } = settings;
   const { canvas: picture, context } = createCanvas(width, height);
   const image = context.createImageData(width, height);
@@ -141,7 +136,7 @@ function createCloudLayer(settings: LayerSettings): CloudLayer {
     context,
     image,
     packedPixels: new Uint32Array(image.data.buffer),
-    colors: settings.colorSets.flatMap((name) => COLOR_SETS[name].map(packColorFromHex)),
+    colors: packLayerColors(settings.colorSets, theme),
     shade: new Float32Array(pixelCount),
     firstColor: new Uint8Array(pixelCount),
     swellSin: new Float32Array(pixelCount),
@@ -236,8 +231,9 @@ function bendCloudsRoundHole(nebula: Nebula, context: CanvasRenderingContext2D, 
     nebula.bentPatch.canvas.width = size;
     nebula.bentPatch.canvas.height = size;
     nebula.bentPatch.image = nebula.bentPatch.context.createImageData(size, size);
+    nebula.bentPatch.packedPixels = new Uint32Array(nebula.bentPatch.image.data.buffer);
   }
-  const packedPixels = new Uint32Array(nebula.bentPatch.image.data.buffer);
+  const packedPixels = nebula.bentPatch.packedPixels;
 
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
@@ -290,21 +286,59 @@ function bentCloudColor(nebula: Nebula, placements: Placement[], fromHoleX: numb
 // ---- 5. What Sky.tsx calls ----
 
 export type Nebula = {
-  layers: CloudLayer[]; // Far layer first.
+  layers: CloudLayer[]; // Far layer first, built progressively across idle slices.
+  theme: CosmosTheme;
+  nextLayerIndex: number; // How many layers from LAYERS have been generated so far.
   repaints: number; // How many shimmer repaints have been done. Zero means nothing is painted yet.
   repaintedAt: number; // When the last one was, in seconds.
   // A small picture for the bent square of sky round the black hole.
-  bentPatch: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; image: ImageData };
+  bentPatch: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; image: ImageData; packedPixels: Uint32Array };
 };
 
-export function createNebula(): Nebula {
+// Reused across client-side route transitions so navigating never recomputes noise maps.
+let cachedNebula: Nebula | null = null;
+
+export function createNebula(theme: CosmosTheme = "observatory"): Nebula {
+  if (cachedNebula) {
+    if (cachedNebula.theme !== theme) {
+      setNebulaTheme(cachedNebula, theme);
+    }
+    return cachedNebula;
+  }
   const { canvas, context } = createCanvas(1, 1);
-  return {
-    layers: LAYERS.map(createCloudLayer),
+  const image = context.createImageData(1, 1);
+  cachedNebula = {
+    layers: [],
+    theme,
+    nextLayerIndex: 0,
     repaints: 0,
     repaintedAt: -Infinity,
-    bentPatch: { canvas, context, image: context.createImageData(1, 1) },
+    bentPatch: { canvas, context, image, packedPixels: new Uint32Array(image.data.buffer) },
   };
+  return cachedNebula;
+}
+
+// Builds one nebula cloud layer per idle slice so initial paint stays silky smooth.
+// Returns true while more layers remain to be built.
+export function buildNextNebulaLayer(nebula: Nebula) {
+  if (nebula.nextLayerIndex >= LAYERS.length) {
+    return false;
+  }
+  const layer = createCloudLayer(LAYERS[nebula.nextLayerIndex], nebula.theme);
+  repaintCloudLayer(layer, 0);
+  nebula.layers.push(layer);
+  nebula.nextLayerIndex++;
+  nebula.repaints = Math.max(nebula.repaints, nebula.layers.length);
+  return nebula.nextLayerIndex < LAYERS.length;
+}
+
+// Switches all cloud layers to a new cosmos palette without regenerating noise maps.
+export function setNebulaTheme(nebula: Nebula, theme: CosmosTheme) {
+  nebula.theme = theme;
+  for (const layer of nebula.layers) {
+    layer.colors = packLayerColors(layer.settings.colorSets, theme);
+  }
+  nebula.repaints = 0;
 }
 
 // Draws the clouds onto the sky.
@@ -313,9 +347,12 @@ export function createNebula(): Nebula {
 //   now            the time, in seconds
 //   still          true for visitors who asked for less motion: no shimmer and no drift
 export function drawNebula(nebula: Nebula, context: CanvasRenderingContext2D, width: number, height: number, cameraY: number, now: number, still: boolean) {
+  if (nebula.layers.length === 0) {
+    return;
+  }
   const time = still ? 0 : now;
   if (nebula.repaints === 0) {
-    // The first time: paint every layer.
+    // Paint every generated layer after a theme change.
     for (const layer of nebula.layers) {
       repaintCloudLayer(layer, time);
     }

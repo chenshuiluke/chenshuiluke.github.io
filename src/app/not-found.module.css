@@ -1,55 +1,217 @@
-/* The "page not found" page: everything centred in the middle of the screen. */
+/* The "page not found" page: an Event Horizon portal & live telemetry scene
+   centred in the viewport. Everything stays at z-index 18 so planets and
+   comets drift behind it while the black hole still leans the text toward itself. */
 .page {
   position: relative;
-  /* Above the comets and planets. The layers are listed in globals.css. */
   z-index: 18;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 120px 24px 80px;
+  padding: 132px 24px 84px;
   text-align: center;
   font-family: var(--font-pixel), monospace;
   color: var(--cream);
 }
 
-/* The huge "404". */
+/* Layered geometric Event Horizon portal reticle anchored behind the 404 numeral. */
+.portal {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: min(500px, 84vw);
+  height: min(500px, 84vw);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle at center,
+    var(--glow-warm) 0%,
+    var(--glow-violet) 32%,
+    transparent 68%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.portalOuter,
+.portalInner {
+  position: absolute;
+  border: 2px dashed var(--border-subtle);
+}
+
+.portalOuter {
+  width: 78%;
+  height: 78%;
+  opacity: 0.42;
+  animation: portalSpin 48s linear infinite;
+}
+
+.portalInner {
+  width: 52%;
+  height: 52%;
+  border-color: var(--border-warm);
+  opacity: 0.36;
+  animation: portalSpinReverse 32s linear infinite;
+}
+
+.portalCrosshairX,
+.portalCrosshairY {
+  position: absolute;
+  background: var(--border-subtle);
+  opacity: 0.25;
+}
+
+.portalCrosshairX {
+  width: 92%;
+  height: 1px;
+}
+
+.portalCrosshairY {
+  width: 1px;
+  height: 92%;
+}
+
+@keyframes portalSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes portalSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Compact telemetry badge above the numeral. */
+.signalBadge {
+  margin-bottom: 1.1rem;
+  border-color: var(--border-warm);
+  color: var(--gold-bright);
+  letter-spacing: 0.18em;
+}
+
+.signalDot {
+  width: 8px;
+  height: 8px;
+  background: var(--warm);
+  box-shadow: 0 0 10px var(--glow-warm);
+  animation: beaconPulse 2.2s steps(2, end) infinite;
+}
+
+@keyframes beaconPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* The huge "404" numeral. */
 .code {
-  font-size: clamp(7rem, 28vw, 15rem);
+  font-size: clamp(6.5rem, 24vw, 13.5rem);
   font-weight: 400;
-  line-height: 0.9;
+  line-height: 0.88;
+  letter-spacing: 0.04em;
   color: var(--warm);
-  text-shadow: 4px 4px 0 #4b416f, 8px 8px 0 #0a1126;
+  text-shadow:
+    4px 4px 0 var(--title-shadow),
+    8px 8px 0 var(--pixel-shadow),
+    0 0 38px var(--glow-warm);
 }
 
 /* "Lost in space." Its fill and shadow come from .title-screen in globals.css. */
 .title {
-  margin-top: 1rem;
-  font-size: clamp(2.4rem, 6.5vw, 4rem);
+  margin-top: 0.65rem;
+  font-size: clamp(2.4rem, 6.2vw, 4.1rem);
   letter-spacing: 0.02em;
 }
 
+/* Framed obsidian telemetry panel holding the message and live coordinates. */
+.card {
+  position: relative;
+  width: min(540px, 100%);
+  margin-top: 1.6rem;
+  padding: 20px 26px 22px;
+  background: var(--surface-panel-strong);
+}
+
+/* Warm-to-cyan top hairline accent matching Observatory Arcade panels. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--warm), var(--gold), var(--cyan));
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.cardTag {
+  color: var(--warm-bright);
+}
+
+.cardStatus {
+  color: var(--ink-mute);
+}
+
 .text {
-  margin-top: 0.9rem;
   font-family: var(--font-nunito), sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.04rem;
+  line-height: 1.55;
   color: var(--ink-soft);
+  text-wrap: pretty;
 }
 
 .buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.9rem;
+  gap: 1rem;
   margin-top: 2rem;
 }
 
-/* "Read the blog" is a .pixel-button (globals.css), made the same size as the
-   orange button beside it. */
+/* "Read the blog" is a .pixel-button (globals.css), sized to pair cleanly with
+   the primary button beside it. */
 .blogButton {
-  padding: 0.85rem 1.6rem;
+  padding: 0.85rem 1.7rem;
   font-size: 1.45rem;
   letter-spacing: 0.06em;
   text-transform: none;
+}
+
+@media (max-width: 540px) {
+  .page {
+    padding: 112px 16px 64px;
+  }
+  .card {
+    padding: 16px 16px 18px;
+  }
+  .cardHeader {
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+  }
 }

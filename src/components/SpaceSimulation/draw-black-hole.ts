@@ -55,11 +55,16 @@ export function drawBlackHole(world: World) {
   const secondsSinceHit = world.now - world.missileHitAt;
   placeHolePicture(world, secondsSinceHit);
 
-  // The flare: full strength when the hole eats, fading over about a second, quickly at first.
+  // The flare: full strength when the hole eats, fading over about a second,
+  // or held bright and pulsing during Plus Ultra overdrive.
   const secondsSinceMeal = world.now - world.ateAt;
   let flare = 0;
   if (secondsSinceMeal < SECONDS_OF_FLARE) {
     flare = world.mealSize * (1 - secondsSinceMeal / SECONDS_OF_FLARE) ** 1.5;
+  }
+  if (world.now < world.overdriveUntil) {
+    const overdrivePulse = 0.52 + Math.sin(world.now * 8) * 0.16;
+    flare = Math.max(flare, overdrivePulse);
   }
 
   // Which step each animation is on right now.
@@ -95,7 +100,7 @@ export function drawBlackHole(world: World) {
 
   // Repaint the hole only if it changed. Otherwise world.holeImage still holds the last painting of it.
   if (holeChanged) {
-    paintBlackHole(world.holeImage.data, shadowRadius, swirlStep / SWIRL_STEPS, flare);
+    paintBlackHole(world.holeImage.data, shadowRadius, swirlStep / SWIRL_STEPS, flare, world.cosmosTheme);
   }
   // Putting the hole on the picture wipes whatever was drawn over it last time. Then the quick parts go on top.
   world.holeContext.putImageData(world.holeImage, 0, 0);

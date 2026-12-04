@@ -2,6 +2,7 @@ import * as runtime from "react/jsx-runtime";
 import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { CodeBlock } from "./CodeBlock";
 
 // Shows the body of a blog post.
 //
@@ -25,8 +26,8 @@ function PostLink(props: ComponentProps<"a">) {
 }
 
 // What a post may use besides plain Markdown: every link goes through
-// PostLink, and a post can write <Image ... /> or <Link ... /> itself.
-const postComponents = { a: PostLink, Image, Link };
+// PostLink, every fenced code block uses CodeBlock, and posts may write <Image /> or <Link />.
+const postComponents = { a: PostLink, pre: CodeBlock, Image, Link };
 
 // What a post's code gives back when it is run: a function that draws the post.
 type DrawPost = (props: { components: typeof postComponents }) => ReactNode;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { emitObservatorySfx, scheduleIdle } from "@/lib/cosmos-theme";
 import { createCanvas } from "@/lib/pixel-art";
 import {
   MAP_HEIGHT, MAP_WIDTH, paintRings, PLANET_SIZE, planetMaps, RING_HEIGHT, RING_WIDTH,
@@ -97,6 +98,89 @@ function tellWorker(worker: Worker, message: MessageToWorker, handedOver: Transf
 // Each planet on the page gets a number, so the worker can tell them apart.
 let lastPlanetId = 0;
 
+function paintPlanetRings(backCanvas: HTMLCanvasElement | null, frontCanvas: HTMLCanvasElement | null) {
+  const halves = [
+    { canvas: backCanvas, half: "back" as const },
+    { canvas: frontCanvas, half: "front" as const },
+  ];
+  for (const { canvas, half } of halves) {
+    const context = canvas?.getContext("2d");
+    if (!context) {
+      continue;
+    }
+    const image = context.createImageData(RING_WIDTH, RING_HEIGHT);
+    paintRings(image.data, half);
+    context.putImageData(image, 0, 0);
+  }
+}
+
+function attachPlanetWorker(picture: HTMLCanvasElement, kind: PlanetKind) {
+  const id = ++lastPlanetId;
+  const wantsLessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let onScreen = false;
+  let loadStarted = false;
+  let removed = false;
+  let worker: Worker | null = null;
+  let cancelDeferredLoad = () => {};
+
+  function shouldTurn() {
+    return onScreen && !wantsLessMotion.matches && !document.hidden;
+  }
+
+  function updateWorker() {
+    if (worker) {
+      tellWorker(worker, { type: "setTurning", id, turning: shouldTurn() });
+    }
+  }
+
+  async function load(canvas: HTMLCanvasElement) {
+    try {
+      const [map, readyWorker] = await Promise.all([loadMap(kind), planetWorker()]);
+      const tooOld = !readyWorker || typeof canvas.transferControlToOffscreen !== "function";
+      if (removed || tooOld) {
+        return;
+      }
+      const handedOver = canvas.transferControlToOffscreen();
+      worker = readyWorker;
+      tellWorker(worker, { type: "add", id, canvas: handedOver, map, kind, turning: shouldTurn() }, [handedOver]);
+      canvas.dataset.ready = "true";
+    } catch {
+      loadStarted = false;
+    }
+  }
+
+  // Pauses off-screen planets cleanly and pre-warms within 120px of the viewport.
+  const watcher = new IntersectionObserver(
+    ([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen && !loadStarted) {
+        loadStarted = true;
+        cancelDeferredLoad = scheduleIdle(() => {
+          if (!removed) {
+            load(picture);
+          }
+        }, 180);
+      }
+      updateWorker();
+    },
+    { rootMargin: "120px" },
+  );
+  watcher.observe(picture);
+  wantsLessMotion.addEventListener("change", updateWorker);
+  document.addEventListener("visibilitychange", updateWorker);
+
+  return () => {
+    removed = true;
+    cancelDeferredLoad();
+    if (worker) {
+      tellWorker(worker, { type: "remove", id });
+    }
+    watcher.disconnect();
+    wantsLessMotion.removeEventListener("change", updateWorker);
+    document.removeEventListener("visibilitychange", updateWorker);
+  };
+}
+
 // `kind` picks the planet. `fixed` is for planets used as still pictures in
 // the page, like the ones on blog posts. Without it, the planet is labelled
 // with data-planet, and SpaceSimulation finds it by that label and moves it with gravity.
@@ -104,23 +188,24 @@ export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?:
   const pictureRef = useRef<HTMLCanvasElement>(null);
   const ringsBackRef = useRef<HTMLCanvasElement>(null);
   const ringsFrontRef = useRef<HTMLCanvasElement>(null);
+  const [pulseCount, setPulseCount] = useState(0);
   const hasRings = kind === "gold" && !fixed;
 
-  // Rings never change, so each half is painted once, right here.
-  useEffect(() => {
-    const halves = [
-      { canvas: ringsBackRef.current, half: "back" as const },
-      { canvas: ringsFrontRef.current, half: "front" as const },
-    ];
-    for (const { canvas, half } of halves) {
-      const context = canvas?.getContext("2d");
-      if (!context) {
-        continue;
-      }
-      const image = context.createImageData(RING_WIDTH, RING_HEIGHT);
-      paintRings(image.data, half);
-      context.putImageData(image, 0, 0);
+  function triggerPulse() {
+    if (!fixed) {
+      setPulseCount((count) => count + 1);
+      emitObservatorySfx("planet");
     }
+  }
+
+  // Rings never change, so each half is painted once during an idle slice after first paint.
+  useEffect(() => {
+    if (!hasRings) {
+      return;
+    }
+    return scheduleIdle(() => {
+      paintPlanetRings(ringsBackRef.current, ringsFrontRef.current);
+    }, 160);
   }, [hasRings]);
 
   // Sets the planet up once it is on the page, and tidies up when it leaves.
@@ -129,77 +214,21 @@ export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?:
     if (!picture) {
       return;
     }
-    const id = ++lastPlanetId;
-    const wantsLessMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    let onScreen = false;
-    let loadStarted = false;
-    let removed = false;
-    // Set once the worker has taken over the picture.
-    let worker: Worker | null = null;
-
-    // A planet turns only while someone can see it, and only if they have not asked for less motion.
-    function shouldTurn() {
-      return onScreen && !wantsLessMotion.matches && !document.hidden;
-    }
-
-    function updateWorker() {
-      if (worker) {
-        tellWorker(worker, { type: "setTurning", id, turning: shouldTurn() });
-      }
-    }
-
-    // Steps 1 to 3 from the top of this file.
-    async function load(canvas: HTMLCanvasElement) {
-      try {
-        const [map, readyWorker] = await Promise.all([loadMap(kind), planetWorker()]);
-        const tooOld = !readyWorker || typeof canvas.transferControlToOffscreen !== "function";
-        if (removed || tooOld) {
-          return;
-        }
-        const handedOver = canvas.transferControlToOffscreen();
-        worker = readyWorker;
-        tellWorker(worker, { type: "add", id, canvas: handedOver, map, kind, turning: shouldTurn() }, [handedOver]);
-        // The CSS swaps the plain shaded ball for the real picture when it sees this.
-        // SpaceSimulation also checks it before tearing a planet apart.
-        canvas.dataset.ready = "true";
-      } catch {
-        // The download failed. Try again the next time the planet scrolls into view.
-        loadStarted = false;
-      }
-    }
-
-    // The browser calls this whenever the planet scrolls into or out of view.
-    const watcher = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      if (onScreen && !loadStarted) {
-        loadStarted = true;
-        load(picture);
-      }
-      updateWorker();
-    });
-    watcher.observe(picture);
-    wantsLessMotion.addEventListener("change", updateWorker);
-    document.addEventListener("visibilitychange", updateWorker);
-
-    // React calls this when the planet leaves the page.
-    return () => {
-      removed = true;
-      if (worker) {
-        tellWorker(worker, { type: "remove", id });
-      }
-      watcher.disconnect();
-      wantsLessMotion.removeEventListener("change", updateWorker);
-      document.removeEventListener("visibilitychange", updateWorker);
-    };
+    return attachPlanetWorker(picture, kind);
   }, [kind]);
 
   return (
     <span
-      className={`${styles.planet} ${fixed ? styles.fixed : ""}`}
+      className={`${styles.planet} ${fixed ? styles.fixed : styles.interactive}`}
       data-planet={fixed ? undefined : kind}
+      data-planet-kind={kind}
       aria-hidden="true"
     >
-      <span className={styles.globe}>
+      <span
+        className={styles.globe}
+        data-interactive={fixed ? undefined : "true"}
+        onClick={fixed ? undefined : triggerPulse}
+      >
         {/* SpaceSimulation finds this picture by its data-planet-picture label
             and copies it when it tears the planet apart. */}
         <canvas key={kind} ref={pictureRef} width={PLANET_SIZE} height={PLANET_SIZE} data-planet-picture />
@@ -207,10 +236,11 @@ export function PixelPlanet({ kind, fixed = false }: { kind: PlanetKind; fixed?:
       {hasRings && (
         <>
           <canvas ref={ringsBackRef} className={`${styles.rings} ${styles.ringsBack}`} width={RING_WIDTH} height={RING_HEIGHT} />
-          <canvas ref={ringsFrontRef} className={styles.rings} width={RING_WIDTH} height={RING_HEIGHT} />
+          <canvas ref={ringsFrontRef} className={`${styles.rings} ${styles.ringsFront}`} width={RING_WIDTH} height={RING_HEIGHT} />
         </>
       )}
-      <span className={styles.planetGlimmer}>✦</span>
+      {pulseCount > 0 && <span key={pulseCount} className={styles.orbitalPulse} />}
+      <span className={styles.planetGlimmer} />
     </span>
   );
 }

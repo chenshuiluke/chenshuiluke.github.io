@@ -5,8 +5,13 @@
   min-height: 100vh;
   /* Anything that moves past the edge of the page is cut off instead of making the page scroll. */
   overflow: clip;
-  /* The night sky's base colour. Sky.tsx paints the clouds and stars over it. */
-  background: linear-gradient(to bottom, #080f19, #130e20);
+  /* The night sky's base gradient. Sky.tsx paints the nebula clouds and stars over it. */
+  background: linear-gradient(
+    to bottom,
+    var(--sky-zenith) 0%,
+    var(--sky-mid) 54%,
+    var(--sky-horizon) 100%
+  );
 }
 
 /* Planets never get in the way of clicking what is behind them. */

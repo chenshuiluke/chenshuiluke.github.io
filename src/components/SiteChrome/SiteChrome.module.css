@@ -1,0 +1,167 @@
+/* Observatory edge vignette: gently darkens the outer corners of the sky so
+   constellations, planets, and foreground panels pop with richer depth. */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 38%,
+    transparent 52%,
+    rgba(4, 7, 16, 0.24) 82%,
+    rgba(3, 6, 14, 0.48) 100%
+  );
+}
+
+/* Lightweight cursor-tracking ambient starlight wash on desktop pointers. */
+.cursorAura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  background: radial-gradient(
+    circle at center,
+    var(--glow-cyan) 0%,
+    var(--glow-warm) 28%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  filter: opacity(0.22);
+  transition: opacity 320ms ease-out;
+}
+
+/* Fixed architectural Observatory HUD corner brackets and Kingston telemetry. */
+.hudFrame {
+  position: fixed;
+  inset: 14px;
+  z-index: 16;
+  pointer-events: none;
+}
+
+.bracket {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  opacity: 0.34;
+  border-color: var(--border-highlight);
+  border-style: solid;
+  border-width: 0;
+}
+
+.bracketTopLeft {
+  top: 0;
+  left: 0;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.bracketTopRight {
+  top: 0;
+  right: 0;
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.bracketBottomLeft {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.bracketBottomRight {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.hudReadoutLeft,
+.hudReadoutRight {
+  position: absolute;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-pixel), monospace;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  opacity: 0.44;
+  text-shadow: 1px 1px 0 var(--pixel-shadow);
+}
+
+.hudReadoutLeft {
+  left: 24px;
+}
+
+.hudReadoutRight {
+  right: 24px;
+}
+
+.hudPip {
+  width: 6px;
+  height: 6px;
+  background: var(--warm);
+  box-shadow: 0 0 8px var(--glow-warm);
+  animation: hudBlink 3.6s steps(2, end) infinite;
+}
+
+@keyframes hudBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Hide desktop HUD chrome on tablets and phones to keep small viewports clean. */
+@media (max-width: 1024px) {
+  .hudFrame {
+    display: none;
+  }
+}
+
+/* Disable the pointer aura on touch devices and reduced-motion preferences. */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursorAura {
+    display: none;
+  }
+}
+
+/* Transparent block wrapper so the keyboard skip-link has a reliable target. */
+.content {
+  position: relative;
+}
+
+/* Hidden off-screen until a keyboard visitor tabs into the page. */
+.skipLink {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 120;
+  padding: 10px 16px;
+  border: 2px solid var(--gold);
+  background: var(--surface-panel-strong);
+  box-shadow: var(--shadow-button);
+  color: var(--gold-bright);
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--duration-fast) var(--ease-snappy);
+}
+
+.skipLink:focus-visible {
+  transform: translateY(0);
+}

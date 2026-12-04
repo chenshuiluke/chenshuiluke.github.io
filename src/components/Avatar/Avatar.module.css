@@ -1,18 +1,275 @@
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  margin: 0 auto 22px;
+  z-index: 20;
+}
+
+.toastSlot {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 25;
+  white-space: nowrap;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 2px solid var(--border-warm);
+  background: var(--surface-panel-strong);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-top),
+    3px 3px 0 var(--pixel-shadow),
+    0 0 16px var(--glow-warm);
+  color: var(--gold-bright);
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.96rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: toastPop 2.4s var(--ease-snappy) both;
+}
+
+.toastOverdrive {
+  border-color: var(--gold-bright);
+  background: linear-gradient(to bottom, rgba(46, 32, 14, 0.96), rgba(18, 12, 24, 0.96));
+  color: #fff6d6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 200, 0.55),
+    3px 3px 0 var(--pixel-shadow),
+    0 0 24px rgba(245, 196, 81, 0.65);
+}
+
 .wrap {
   position: relative;
-  margin: 0 auto 24px;
-  width: clamp(150px, 19vh, 190px);
+  display: block;
+  width: clamp(154px, 19vh, 194px);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
   z-index: 20;
-  animation: avatarFloat 8s ease-in-out infinite alternate;
+  animation:
+    avatarReveal var(--duration-slow) var(--ease-snappy) both,
+    avatarFloat 7.5s ease-in-out infinite alternate;
+}
+
+.wrap:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 8px;
+}
+
+/* Soft cosmic starlight aura behind Luke, synced to active cosmos tokens.
+   Positioned absolutely so it never alters .wrap's bounding box for eye gaze. */
+.wrap::before {
+  content: "";
+  position: absolute;
+  inset: -26%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 48%,
+    var(--glow-gold) 0%,
+    var(--glow-cyan) 34%,
+    var(--glow-violet) 58%,
+    transparent 76%
+  );
+  opacity: 0.78;
+  filter: blur(12px);
+  transition:
+    opacity var(--duration-mid) var(--ease-snappy),
+    filter var(--duration-mid) var(--ease-snappy);
+  animation: haloPulse 6.5s ease-in-out infinite alternate;
+}
+
+/* Subtle grounded shadow beneath him so the float reads as low-gravity buoyancy. */
+.wrap::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -10px;
+  height: 12px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(4, 8, 20, 0.68) 0%,
+    var(--glow-cyan) 45%,
+    transparent 76%
+  );
+  animation: shadowBreathe 7.5s ease-in-out infinite alternate;
+}
+
+/* When the black hole drifts close, the aura warms to an alert glow. */
+.wrap[data-hole-mood="worried"]::before {
+  background: radial-gradient(
+    circle at 50% 48%,
+    var(--glow-warm) 0%,
+    var(--glow-gold) 38%,
+    var(--glow-violet) 60%,
+    transparent 78%
+  );
+  opacity: 0.96;
+}
+
+/* Plus Ultra Golden Aura: radiant molten gold halo & rising pixel embers. */
+.wrap[data-overdrive="true"]::before {
+  inset: -42%;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(255, 242, 186, 0.52) 0%,
+    rgba(245, 196, 81, 0.42) 32%,
+    var(--glow-warm) 56%,
+    transparent 78%
+  );
+  opacity: 1;
+  animation: overdriveHalo 0.9s ease-in-out infinite alternate;
+}
+
+.wrap[data-overdrive="true"] img {
+  filter:
+    drop-shadow(0 12px 18px rgba(4, 8, 20, 0.78))
+    drop-shadow(0 0 14px rgba(255, 232, 152, 0.75))
+    drop-shadow(0 0 28px rgba(245, 196, 81, 0.48));
+}
+
+.embers {
+  position: absolute;
+  inset: -24px -18px 8px;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.ember {
+  position: absolute;
+  bottom: 12%;
+  width: 4px;
+  height: 4px;
+  background: #fff2b2;
+  box-shadow: 0 0 8px rgba(245, 196, 81, 0.95);
+  animation: emberRise 1.35s steps(8) infinite;
+}
+
+.emberCyan {
+  width: 3px;
+  height: 3px;
+  background: var(--cyan-soft);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+/* Camera rangefinder corner brackets that softly frame Luke on hover/focus. */
+.viewfinder {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity var(--duration-fast) var(--ease-snappy),
+    transform var(--duration-mid) var(--ease-snappy);
+}
+
+.wrap:hover .viewfinder,
+.wrap:focus-visible .viewfinder {
+  opacity: 0.92;
+  transform: scale(1);
+}
+
+.vfTopLeft,
+.vfTopRight,
+.vfBottomLeft,
+.vfBottomRight {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--cyan-soft);
+  border-style: solid;
+  border-width: 0;
+  box-shadow: 0 0 8px var(--glow-cyan);
+}
+
+.vfTopLeft {
+  top: 0;
+  left: 0;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.vfTopRight {
+  top: 0;
+  right: 0;
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.vfBottomLeft {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.vfBottomRight {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+/* Crisp aperture ring triggered on click. */
+.shutterRing {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 0 16px var(--glow-gold);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tiny pixel hover prompt beneath Luke's corner. */
+.snapHint {
+  position: absolute;
+  right: -6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border: 2px solid var(--border-warm);
+  background: var(--surface-panel-strong);
+  box-shadow: 2px 2px 0 var(--pixel-shadow);
+  color: var(--gold-bright);
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-fast) var(--ease-snappy),
+    transform var(--duration-fast) var(--ease-snappy);
+}
+
+.wrap:hover .snapHint,
+.wrap:focus-visible .snapHint {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* He flips and leans in a few quick jumps instead of smoothly, the way an old video-game character moves.
    He leans from the waist, which is at the bottom of the drawing. */
 .pose {
   position: relative;
+  display: block;
   transform-origin: 50% 88%;
   transition: transform 0.3s steps(5);
 }
+
 /* The aimed pictures lie exactly over the usual one, hidden until needed. */
 .aimed {
   position: absolute;
@@ -25,6 +282,22 @@
   width: 100%;
   height: auto;
   display: block;
+  filter:
+    drop-shadow(0 12px 18px rgba(4, 8, 20, 0.72))
+    drop-shadow(0 0 12px var(--glow-cyan));
+  transition: filter var(--duration-mid) var(--ease-snappy);
+}
+
+.wrap:hover img {
+  filter:
+    drop-shadow(0 14px 20px rgba(4, 8, 20, 0.78))
+    drop-shadow(0 0 16px var(--glow-gold));
+}
+
+.wrap[data-hole-mood="worried"] img {
+  filter:
+    drop-shadow(0 12px 18px rgba(4, 8, 20, 0.76))
+    drop-shadow(0 0 16px var(--glow-warm));
 }
 
 /* A pixel starburst centred on the camera's lens, invisible until it fires. */
@@ -36,10 +309,19 @@
   height: 10px;
   margin: -5px;
   background: #ffffff;
-  box-shadow: 0 0 0 4px #fff3b8;
+  box-shadow:
+    0 0 0 4px #fff3b8,
+    0 0 22px 6px rgba(255, 243, 184, 0.72);
   opacity: 0;
   pointer-events: none;
 }
+
+.manualFlash {
+  box-shadow:
+    0 0 0 5px #fff5c4,
+    0 0 28px 10px rgba(255, 243, 184, 0.85);
+}
+
 .flash::before,
 .flash::after {
   content: "";
@@ -48,11 +330,13 @@
   top: 50%;
   background: #fff3b8;
 }
+
 .flash::before {
   width: 4px;
   height: 46px;
   margin: -23px -2px;
 }
+
 .flash::after {
   width: 46px;
   height: 4px;
@@ -60,10 +344,7 @@
 }
 
 /* His eyes, drawn over the picture. They are hidden until the simulation is
-   running, because the picture already has eyes of its own painted in.
-
-   SpaceSimulation sets data-hole-mood on the avatar while it runs (see
-   avatar-camera.ts): "watching" normally, "worried" when the black hole is close. */
+   running, because the picture already has eyes of its own painted in. */
 .reaction {
   position: absolute;
   inset: 0;
@@ -71,30 +352,100 @@
   height: 100%;
   pointer-events: none;
   opacity: 0;
-  /* When his head is tipped, the eyes are turned to match, about the same point on his neck. */
   transform-origin: 54.2% 55.2%;
 }
+
 .wrap[data-hole-mood] .reaction {
   opacity: 1;
 }
-/* The pupils shrink from their own middle, not from the corner of the drawing. */
+
 .iris {
   transform-box: fill-box;
   transform-origin: center;
 }
-/* The worried mouth and bead of sweat. */
+
 .worry {
   opacity: 0;
 }
+
 .wrap[data-hole-mood="worried"] .worry {
   opacity: 1;
 }
+
 .wrap[data-hole-mood="worried"] .iris {
   transform: scale(0.78);
 }
 
+@media (hover: none) {
+  .snapHint {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reaction, .flash { display: none; }
+  .reaction,
+  .flash,
+  .embers {
+    display: none;
+  }
+  .wrap::before,
+  .wrap::after,
+  .toast {
+    animation: none;
+  }
+}
+
+@keyframes overdriveHalo {
+  from {
+    opacity: 0.84;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes emberRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-136px);
+  }
+}
+
+@keyframes toastPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@keyframes avatarReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes avatarFloat {
@@ -103,5 +454,27 @@
   }
   to {
     transform: translateY(-10px);
+  }
+}
+
+@keyframes haloPulse {
+  from {
+    opacity: 0.64;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes shadowBreathe {
+  from {
+    opacity: 0.78;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0.42;
+    transform: scaleX(0.8);
   }
 }

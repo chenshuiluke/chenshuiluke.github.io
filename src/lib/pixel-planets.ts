@@ -42,11 +42,11 @@ type PlanetLook = {
   darkestLight: number; // How bright the night side is: 0 would be the full night colour.
 };
 const LOOKS: Record<PlanetKind, PlanetLook> = {
-  ocean: { air: [118, 212, 255], cloudSeed: 155, lavaGlows: false, seaGlints: true, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.7, darkestLight: 0.08 },
-  jade: { air: [150, 240, 182], cloudSeed: 124, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.7, darkestLight: 0.08 },
-  volcanic: { air: [255, 142, 80], cloudSeed: null, lavaGlows: true, seaGlints: false, secondsPerTurn: 46, startingTurn: 0.35, shadeOnDaySide: 0.7, darkestLight: 0.08 },
-  gold: { air: [255, 222, 150], cloudSeed: null, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.7, darkestLight: 0.08 },
-  moon: { air: null, cloudSeed: null, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.6, darkestLight: 0.24 },
+  ocean: { air: [103, 212, 246], cloudSeed: 155, lavaGlows: false, seaGlints: true, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.72, darkestLight: 0.07 },
+  jade: { air: [130, 238, 196], cloudSeed: 124, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.72, darkestLight: 0.07 },
+  volcanic: { air: [248, 134, 86], cloudSeed: null, lavaGlows: true, seaGlints: false, secondsPerTurn: 46, startingTurn: 0.35, shadeOnDaySide: 0.7, darkestLight: 0.08 },
+  gold: { air: [248, 214, 136], cloudSeed: null, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.72, darkestLight: 0.08 },
+  moon: { air: null, cloudSeed: null, lavaGlows: false, seaGlints: false, secondsPerTurn: 60, startingTurn: 0.08, shadeOnDaySide: 0.62, darkestLight: 0.22 },
 };
 
 export const PLANET_SIZE = 96; // The planet's picture is 96 by 96 pixels.
@@ -57,7 +57,9 @@ const CLOUD_MAP_WIDTH = 192; // pixels
 const CLOUD_MAP_HEIGHT = 96; // pixels
 const CLOUD_SPEED = 1.7; // Clouds go round this many times for each turn of the ground.
 // The colour of the side facing away from the sun. Every planet shares it, so they look like one set.
-const NIGHT_COLOR: Rgb = [34, 28, 47];
+const NIGHT_COLOR: Rgb = [22, 20, 42];
+// Subtle cool cosmic bounce light catching the dark crescent edge so planets separate crisply from space.
+const COSMIC_RIM_COLOR: Rgb = [104, 146, 224];
 const SECONDS_BETWEEN_REPAINTS = 0.031; // A planet turns slowly: about 30 repaints a second is plenty.
 const LIGHT_STEPS = 7; // Light falls across the ball in this many bands, not smoothly, for the pixel-art look.
 const LAVA_LIGHT = 0.82; // How brightly lava glows by itself.
@@ -76,6 +78,7 @@ type BallPixel = {
   mapDown: number; // ...and 0 to 1 down it.
   light: number; // How brightly the sun lights it, 0 to 1.
   airMix: number; // How much of the air's colour to mix in. Only near the sunlit edge.
+  rimMix: number; // Subtle cool starlight bounce on the shadowed crescent edge.
   glint: number; // How strongly water here mirrors the sun, 0 to 1.
 };
 // One pixel just outside the ball, where the air glows.
@@ -115,16 +118,16 @@ function measureBall(kind: PlanetKind): Ball {
   return { pixels, glow };
 }
 
-// How solid the air's glow is at a pixel outside the ball: 0 (none) to 186.
+// How solid the air's glow is at a pixel outside the ball: 0 (none) to 204.
 // Brightest on the sunlit side, fading to nothing a few pixels out.
 function glowSolidness(distance: number, facingSun: number, checker: number) {
-  const GLOW_REACH = 0.14; // The glow reaches this far past the edge, in ball radiuses.
+  const GLOW_REACH = 0.145; // The glow reaches this far past the edge, in ball radiuses.
   const fadeWithDistance = (1 + GLOW_REACH - distance) / GLOW_REACH;
-  const brighterTowardSun = 0.3 + 0.7 * Math.max(0, facingSun * 0.8 + 0.2);
+  const brighterTowardSun = 0.34 + 0.66 * Math.max(0, facingSun * 0.8 + 0.2);
   const strength = fadeWithDistance * brighterTowardSun;
-  // Three steps of solidness, 62 apart.
+  // Three steps of solidness, 68 apart.
   const step = Math.round(keepBetween(strength * 3 + checker * 0.6 - 0.3, 0, 3));
-  return step * 62;
+  return step * 68;
 }
 
 // Works out what one pixel inside the ball shows and how it is lit.
@@ -138,6 +141,10 @@ function measureBallPixel(
   const steppedLight = Math.round((sunlight + checker * 0.055) * LIGHT_STEPS) / LIGHT_STEPS;
   // 0 across most of the ball, rising to 1 over the outer fifth.
   const nearEdge = Math.max(0, (distance - 0.78) / 0.22);
+  // Crisp thin cosmic bounce light along the dark crescent edge.
+  const darkRimEdge = Math.max(0, (distance - 0.86) / 0.14);
+  const facingAway = Math.max(0, -facingSun - 0.12);
+  const rimMix = Math.round(darkRimEdge * facingAway * 2 + checker * 0.35) / 2 * 0.34;
   // The sun's reflection sits up and to the left of centre, and is about a fifth of the ball wide.
   const fromReflection = Math.hypot(fromCentreX + 0.36, fromCentreY + 0.23);
   return {
@@ -147,7 +154,8 @@ function measureBallPixel(
     mapAcross: Math.atan2(fromCentreX, towardViewer) / (Math.PI * 2) + 0.5,
     mapDown: Math.asin(fromCentreY) / Math.PI + 0.5,
     light: keepBetween(steppedLight, look.darkestLight, 1),
-    airMix: Math.round(nearEdge * Math.max(0, facingSun + 0.35) * 3 + checker * 0.4) / 3 * 0.55,
+    airMix: Math.round(nearEdge * Math.max(0, facingSun + 0.35) * 3 + checker * 0.4) / 3 * 0.62,
+    rimMix,
     glint: Math.round(Math.max(0, 1 - fromReflection / 0.2) * 2 + checker * 0.3) / 2,
   };
 }
@@ -252,6 +260,11 @@ function paintPlanet(output: Uint8ClampedArray, map: Uint8ClampedArray, ball: Ba
       green += (look.air[1] - green) * pixel.airMix;
       blue += (look.air[2] - blue) * pixel.airMix;
     }
+    if (pixel.rimMix > 0) {
+      red += (COSMIC_RIM_COLOR[0] - red) * pixel.rimMix;
+      green += (COSMIC_RIM_COLOR[1] - green) * pixel.rimMix;
+      blue += (COSMIC_RIM_COLOR[2] - blue) * pixel.rimMix;
+    }
     if (look.seaGlints && isWater && pixel.glint > 0) {
       red += 150 * pixel.glint;
       green += 150 * pixel.glint;
@@ -324,8 +337,8 @@ export const RING_HEIGHT = 96;
 const RING_TILT = -0.28; // In radians (about 16 degrees): the rings rise to the right.
 const RING_HALF_LENGTH = 88; // From the centre to the rings' outer edge along their length, in pixels...
 const RING_HALF_DEPTH = 21; // ...and across it. We see the rings nearly edge-on, so they look squashed.
-// Dark brown to pale gold.
-const RING_COLORS: Rgb[] = [[122, 92, 62], [176, 134, 78], [222, 180, 104], [247, 222, 158]];
+// Deep bronze to sunlit ivory-gold.
+const RING_COLORS: Rgb[] = [[108, 80, 62], [176, 134, 80], [228, 188, 114], [255, 236, 180]];
 
 // Which colour the rings are at a given distance from the centre, where 1 is
 // the outer edge. Returns null in the gaps. `checker` (0 or 1, like a

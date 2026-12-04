@@ -18,6 +18,55 @@
   display: block;
   width: 92%;
   aspect-ratio: 1;
+  transition:
+    transform var(--duration-mid) var(--ease-snappy),
+    filter var(--duration-mid) var(--ease-snappy);
+}
+
+/* Interactive space planets catch hover/click on the circular globe only
+   (overriding Scene's pointer-events: none on [data-planet] without blocking
+   cards, links, or buttons that sit at higher z-index). */
+.interactive .globe {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.interactive:hover .globe {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 18px var(--glimmer-color, var(--cyan-soft))) brightness(1.08);
+}
+
+.interactive:hover .planetGlimmer {
+  opacity: 1;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+
+/* Expanding architectural pixel orbital ring emitted when a planet is clicked. */
+.orbitalPulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--glimmer-color, var(--cyan-soft));
+  box-shadow:
+    0 0 14px var(--glimmer-color, var(--cyan-soft)),
+    inset 0 0 10px var(--glimmer-color, var(--cyan-soft));
+  transform: translate(-50%, -50%) scale(0.84);
+  pointer-events: none;
+  animation: orbitalPulseOut 640ms var(--ease-snappy) forwards;
+}
+
+@keyframes orbitalPulseOut {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.84) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.62) rotate(24deg);
+  }
 }
 /* The ring canvases use the same pixel size as the globe's (184 art pixels to its 96). */
 .rings {
@@ -33,6 +82,9 @@
 .ringsBack {
   z-index: -1;
 }
+.ringsFront {
+  filter: drop-shadow(0 0 4px rgba(240, 202, 125, 0.28));
+}
 .globe canvas {
   display: block;
   width: 100%;
@@ -41,28 +93,68 @@
 }
 .globe:has(canvas:not([data-ready="true"])) {
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, #698b85, #393045 75%);
+  background: radial-gradient(circle at 30% 25%, #3d567c, #161c36 74%);
 }
+
+/* Crisp pixel-art four-point sparkle built from 2px stepped squares, tinted per planet kind. */
+.planet[data-planet-kind="ocean"] {
+  --glimmer-color: var(--cyan-soft);
+}
+.planet[data-planet-kind="volcanic"] {
+  --glimmer-color: var(--warm-bright);
+}
+.planet[data-planet-kind="gold"] {
+  --glimmer-color: var(--gold-bright);
+}
+.planet[data-planet-kind="jade"] {
+  --glimmer-color: #aef7da;
+}
+.planet[data-planet-kind="moon"] {
+  --glimmer-color: var(--star);
+}
+
 .planetGlimmer {
   position: absolute;
-  top: 12%;
-  left: 15%;
-  color: #e8edcf;
-  font-size: 10px;
-  animation: glint 6s ease-in-out infinite alternate;
+  top: 13%;
+  left: 16%;
+  width: 2px;
+  height: 2px;
+  background: #ffffff;
+  color: var(--glimmer-color, var(--star-warm));
+  box-shadow:
+    0 -2px 0 currentColor,
+    0 2px 0 currentColor,
+    -2px 0 0 currentColor,
+    2px 0 0 currentColor,
+    0 -4px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 rgba(255, 255, 255, 0.45),
+    -4px 0 0 rgba(255, 255, 255, 0.45),
+    4px 0 0 rgba(255, 255, 255, 0.45);
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: glint 5.4s ease-in-out infinite alternate;
 }
 
 @keyframes glint {
-  from {
-    opacity: 0.15;
+  0% {
+    opacity: 0.22;
+    transform: scale(0.8);
   }
-  to {
-    opacity: 0.6;
+  50% {
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .planetGlimmer {
     animation: none;
+    opacity: 0.65;
+  }
+  .orbitalPulse {
+    display: none;
   }
 }
 

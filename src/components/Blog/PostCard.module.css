@@ -1,34 +1,176 @@
-/* The box itself comes from .pixel-panel in globals.css. */
+/* The obsidian glass box comes from .pixel-panel in globals.css. */
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 18px 20px 16px;
+  padding: 22px 24px 18px;
+  overflow: hidden;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy),
+    background var(--duration-mid) var(--ease-snappy);
 }
-.card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px var(--pixel-shadow), inset 0 3px #293c58;
+
+/* Luminous arcade accent line along the top edge. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--warm) 0%,
+    var(--gold) 50%,
+    var(--cyan) 100%
+  );
+  opacity: 0.45;
+  transition: opacity var(--duration-fast) var(--ease-snappy);
+  pointer-events: none;
+  z-index: 2;
 }
+
+/* Soft ambient cosmic corner glow behind the planet (theme-reactive). */
+.card::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 190px;
+  height: 190px;
+  background: radial-gradient(
+    circle,
+    var(--glow-warm) 0%,
+    transparent 70%
+  );
+  opacity: 0.35;
+  transition: opacity var(--duration-mid) var(--ease-snappy);
+  pointer-events: none;
+}
+
+/* Cursor-reactive starlight sheen layer. */
+.spotlight {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    320px circle at var(--mx, 80%) var(--my, 20%),
+    var(--glow-warm) 0%,
+    color-mix(in srgb, var(--cyan) 10%, transparent) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-mid) var(--ease-snappy);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card:hover .spotlight,
+.card:focus-visible .spotlight {
+  opacity: 0.55;
+}
+
+.card:hover,
 .card:focus-visible {
-  outline: 2px solid var(--warm);
+  border-color: var(--border-warm);
+  background: var(--surface-panel-strong);
+  transform: translate(-2px, -3px);
+  box-shadow: var(--shadow-panel-hover);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .card:hover {
+    transform:
+      perspective(960px)
+      rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg))
+      translate3d(-2px, -3px, 0);
+  }
+}
+
+.card:hover::before,
+.card:focus-visible::before {
+  opacity: 1;
+}
+
+.card:hover::after,
+.card:focus-visible::after {
+  opacity: 0.65;
+}
+
+.card:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--shadow-panel);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--gold-bright);
   outline-offset: 4px;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 6px;
+  gap: 14px;
+  margin-bottom: 10px;
 }
+
+.kickerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.featuredBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1.5px solid var(--warm);
+  background: color-mix(in srgb, var(--warm) 18%, transparent);
+  color: var(--gold-bright);
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
 /* The post's own little planet. */
 .planet {
   flex: none;
-  width: 48px;
+  width: 52px;
   margin: -4px -4px 0 0;
+  filter: drop-shadow(0 0 10px var(--glow-cyan));
+  transition:
+    transform var(--duration-mid) var(--ease-snappy),
+    filter var(--duration-mid) var(--ease-snappy);
+}
+
+.card:hover .planet,
+.card:focus-visible .planet {
+  transform: translateY(-3px) scale(1.06);
+  filter: drop-shadow(0 0 14px var(--glow-warm));
 }
 
 .tag,
@@ -38,31 +180,318 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+
 .tag {
-  padding-top: 4px;
   color: var(--warm);
 }
+
 .meta {
-  margin-top: auto;
   color: var(--ink-mute);
 }
 
 .title {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: var(--font-pixel), monospace;
   font-weight: 400;
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   line-height: 1.08;
   letter-spacing: 0.02em;
   color: var(--cream);
-  text-shadow: 2px 2px #30294e;
+  text-shadow: 2px 2px var(--pixel-shadow);
   text-wrap: balance;
+  transition: color var(--duration-fast) var(--ease-snappy);
+}
+
+.card:hover .title,
+.card:focus-visible .title {
+  color: var(--gold-bright);
 }
 
 .summary {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   font-family: var(--font-nunito), sans-serif;
   font-size: 0.98rem;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.previewTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.previewTag {
+  padding: 3px 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-chip);
+  color: var(--ink-soft);
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.94rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.readCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-pixel), monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  transition: color var(--duration-fast) var(--ease-snappy);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform var(--duration-fast) var(--ease-snappy);
+}
+
+.card:hover .readCue,
+.card:focus-visible .readCue {
+  color: var(--gold-bright);
+}
+
+.card:hover .arrow,
+.card:focus-visible .arrow {
+  transform: translateX(4px);
+}
+
+/* ---- Wide variant: single-post archive rows ---- */
+.wide {
+  padding: 26px 28px 22px;
+}
+
+.wide .title {
+  font-size: clamp(1.9rem, 2.6vw, 2.3rem);
+  max-width: 28ch;
+}
+
+.wide .summary {
+  max-width: 68ch;
+}
+
+.wide .planet {
+  width: 64px;
+}
+
+/* ---- Featured variant: flagship latest dispatch ---- */
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.78fr);
+  gap: 28px;
+  align-items: stretch;
+  padding: 30px 32px;
+}
+
+.featured::before {
+  height: 3px;
+  opacity: 0.85;
+}
+
+.featured .title {
+  font-size: clamp(2.05rem, 3.3vw, 2.85rem);
+  line-height: 1.02;
+  margin-bottom: 14px;
+}
+
+.featured .summary {
+  font-size: 1.06rem;
+  line-height: 1.64;
+  max-width: 58ch;
+}
+
+.orbitalBay,
+.coverBay {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 224px;
+  border: 2px solid var(--border-subtle);
+  background:
+    radial-gradient(circle at 50% 48%, var(--glow-warm) 0%, var(--glow-violet) 38%, transparent 72%),
+    linear-gradient(160deg, var(--sky-zenith), var(--sky-mid));
+  box-shadow: inset 0 2px 0 var(--bevel-top), 3px 3px 0 var(--pixel-shadow);
+  overflow: hidden;
+}
+
+/* Subtle observatory crosshair hairlines + corner ticks inside the orbital bay. */
+.orbitalBay::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid color-mix(in srgb, var(--constellation-line) 22%, transparent);
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, var(--constellation-line) 14%, transparent) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--constellation-line) 14%, transparent) 50%, transparent calc(50% + 0.5px));
+  pointer-events: none;
+}
+
+.orbitalSvg {
+  position: absolute;
+  width: 214px;
+  height: 214px;
+  pointer-events: none;
+}
+
+.orbitRingOuter {
+  stroke: var(--constellation-line);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 6;
+  opacity: 0.42;
+}
+
+.orbitRingInner {
+  stroke: var(--gold);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.34;
+}
+
+.orbitSatelliteGroup {
+  transform-origin: 110px 110px;
+  animation: orbitSpin 14s linear infinite;
+}
+
+.orbitProbeGroup {
+  transform-origin: 110px 110px;
+  animation: orbitSpinReverse 22s linear infinite;
+}
+
+.orbitSatellite {
+  fill: var(--gold-bright);
+  filter: drop-shadow(0 0 6px var(--glow-gold));
+}
+
+.orbitProbe {
+  fill: var(--cyan);
+  filter: drop-shadow(0 0 5px var(--glow-cyan));
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.orbitalPlanet {
+  position: relative;
+  z-index: 1;
+  width: 108px;
+  filter:
+    drop-shadow(0 0 18px var(--glow-warm))
+    drop-shadow(0 8px 16px rgba(4, 8, 20, 0.7));
+  transition:
+    transform var(--duration-mid) var(--ease-snappy),
+    filter var(--duration-mid) var(--ease-snappy);
+}
+
+.featured:hover .orbitalPlanet,
+.featured:focus-visible .orbitalPlanet {
+  transform: translateY(-5px) scale(1.06);
+  filter:
+    drop-shadow(0 0 26px var(--glow-gold))
+    drop-shadow(0 12px 22px rgba(4, 8, 20, 0.8));
+}
+
+.featured:hover .orbitRingOuter,
+.featured:focus-visible .orbitRingOuter {
+  opacity: 0.72;
+}
+
+.orbitalTelemetry {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  z-index: 2;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--cyan-soft);
+  opacity: 0.78;
+}
+
+.coverImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-snappy);
+}
+
+.featured:hover .coverImg,
+.featured:focus-visible .coverImg {
+  transform: scale(1.03);
+}
+
+.coverPlanet {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 54px;
+  filter: drop-shadow(0 4px 10px rgba(4, 8, 20, 0.8));
+}
+
+@media (max-width: 780px) {
+  .featured {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 24px 22px;
+  }
+
+  .orbitalBay,
+  .coverBay {
+    min-height: 170px;
+    order: -1;
+  }
+
+  .orbitalSvg {
+    width: 166px;
+    height: 166px;
+  }
+
+  .orbitalPlanet {
+    width: 84px;
+  }
+}
+
+@media (max-width: 540px) {
+  .card,
+  .wide {
+    padding: 18px 18px 16px;
+  }
+
+  .title {
+    font-size: 1.65rem;
+  }
 }

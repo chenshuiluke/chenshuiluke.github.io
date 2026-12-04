@@ -17,6 +17,7 @@ const jetbrainsMono = localFont({
   weight: "400 500",
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 // Wraps every blog page: the reading fonts, and the same page frame (sky,

@@ -1,4 +1,4 @@
-/* A solid pixel bar along the top of the screen that fills as you read. */
+/* A recessed observatory rail along the top edge that fills with warm starlight as you read. */
 .track {
   position: fixed;
   top: 0;
@@ -6,11 +6,42 @@
   right: 0;
   height: 4px;
   z-index: 100;
+  background: rgba(6, 10, 22, 0.72);
+  border-bottom: 1px solid rgba(85, 106, 148, 0.28);
   pointer-events: none;
 }
 
 .bar {
+  position: relative;
   height: 100%;
-  background: var(--gold);
-  box-shadow: 0 2px var(--pixel-shadow);
+  background: linear-gradient(
+    90deg,
+    var(--warm-deep) 0%,
+    var(--warm) 45%,
+    var(--gold) 85%,
+    var(--gold-bright) 100%
+  );
+  box-shadow:
+    0 1px 0 var(--pixel-shadow),
+    0 0 12px var(--glow-warm),
+    0 0 6px var(--glow-gold);
+  transition: width 80ms linear;
+}
+
+/* Crisp glowing starlight pixel at the leading edge once scrolling begins. */
+.bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  background: #fffdf2;
+  box-shadow: 0 0 8px var(--gold-bright);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-snappy);
+}
+
+.barActive::after {
+  opacity: 1;
 }

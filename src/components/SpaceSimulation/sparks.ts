@@ -9,7 +9,7 @@ const MOST_SPARKS = 160; // Once there are this many, no more are thrown until s
 const THROW_SPREAD = 22; // A new spark starts within half this many pixels of its source...
 const THROW_SPEED = 100; // ...flying off at up to half this many pixels per second, in any direction...
 const SHARE_OF_SOURCE_SPEED = 0.35; // ...plus this share of the speed of the thing it came off.
-const PALE_SPARK = "#ffe8ae"; // Every third spark is this colour, whatever colour was asked for.
+const PALE_SPARK = "#ffe5aa"; // Every third spark is starlight gold, whatever colour was asked for.
 // Light climbing away from a black hole loses energy and looks redder. So
 // sparks within this many pixels of the hole's edge turn orange, then dark red, and dim.
 const REDDENING_REACH = 70;
@@ -36,6 +36,9 @@ export function throwSparks(world: World, source: Body, count: number, color: st
 
 // Moves every spark forward by `seconds`, and removes the ones that have gone out or fallen into the hole.
 export function moveSparks(world: World, seconds: number) {
+  if (world.sparks.length === 0) {
+    return;
+  }
   const stillAlight = [];
   for (const spark of world.sparks) {
     spark.secondsLeft -= seconds;
@@ -65,10 +68,10 @@ export function drawSparks(world: World) {
     context.globalAlpha = fadingOut * (1 - depth * 0.75);
     context.fillStyle = spark.color;
     if (depth > 0.3) {
-      context.fillStyle = "#ff6a3a";
+      context.fillStyle = "#f08357";
     }
     if (depth > 0.6) {
-      context.fillStyle = "#a3201e";
+      context.fillStyle = "#b83440";
     }
     const size = Math.round(spark.size);
     context.fillRect(Math.round(spark.x), Math.round(spark.y), size, size);

@@ -1,10 +1,34 @@
+import type { Metadata } from "next";
 import { HeroSky } from "@/components/HeroSky/HeroSky";
 import { Intro } from "@/components/Intro/Intro";
 import { PixelPlanet } from "@/components/PixelPlanet/PixelPlanet";
 import { RecentPosts } from "@/components/RecentPosts/RecentPosts";
 import { SiteChrome } from "@/components/SiteChrome/SiteChrome";
 import { planetMaps } from "@/lib/pixel-planets";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import styles from "./page.module.css";
+
+const HOME_TITLE = `${SITE_NAME} — Full Stack Software Engineer`;
+
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: SITE_NAME,
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE.url],
+  },
+};
 
 // The home page, at /.
 //
@@ -14,9 +38,10 @@ import styles from "./page.module.css";
 export default function Home() {
   return (
     <SiteChrome showFooterLinks={false}>
-      {/* Ask the browser to start downloading the planet pictures straight away. */}
+      {/* Prefetch background planet textures at low priority so fonts and the
+          hero avatar get full bandwidth on initial paint. */}
       {Object.values(planetMaps).map((pictureAddress) => (
-        <link key={pictureAddress} rel="preload" as="image" href={pictureAddress} />
+        <link key={pictureAddress} rel="prefetch" as="image" href={pictureAddress} />
       ))}
 
       <HeroSky>
@@ -30,7 +55,7 @@ export default function Home() {
         <div className={`${styles.planetStart} ${styles.moon}`}><PixelPlanet kind="moon" /></div>
         <div className={`${styles.planetStart} ${styles.ocean}`}><PixelPlanet kind="ocean" /></div>
 
-        <main>
+        <main className={styles.main}>
           <Intro />
           <RecentPosts />
         </main>

@@ -13,7 +13,8 @@ export function ContinueReading({ posts }: { posts: Post[] }) {
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Continue reading</h2>
         <Link className={styles.allLink} href="/blog">
-          All essays →
+          All essays
+          <span className={styles.arrow} aria-hidden="true">→</span>
         </Link>
       </div>
       <PostCardGrid posts={posts} />

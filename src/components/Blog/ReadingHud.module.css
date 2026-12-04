@@ -1,0 +1,280 @@
+/* Hidden below 1280px so tablet and mobile stay completely uncluttered. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .rail {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% + 412px);
+    width: 210px;
+    z-index: 20;
+  }
+}
+
+.card {
+  position: sticky;
+  top: 108px;
+  padding: 16px 15px 14px;
+  overflow: hidden;
+  transition:
+    border-color var(--duration-mid) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--warm), var(--gold));
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.cardComplete {
+  border-color: var(--border-warm);
+  box-shadow:
+    4px 4px 0 var(--pixel-shadow),
+    inset 0 2px 0 var(--bevel-top),
+    0 0 22px var(--glow-gold);
+}
+
+.cardComplete::before {
+  height: 3px;
+  background: linear-gradient(90deg, var(--warm), var(--gold-bright), var(--warm));
+  opacity: 1;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.pip {
+  width: 6px;
+  height: 6px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--glow-cyan);
+  transition:
+    background var(--duration-mid) var(--ease-snappy),
+    box-shadow var(--duration-mid) var(--ease-snappy);
+}
+
+.pipComplete {
+  background: var(--gold-bright);
+  box-shadow: 0 0 10px var(--glow-gold);
+}
+
+.percent {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gold-bright);
+  letter-spacing: 0.06em;
+}
+
+.meterTrack {
+  height: 5px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-code);
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--warm-deep), var(--warm), var(--gold-bright));
+  box-shadow: 0 0 8px var(--glow-warm);
+  transition: width 90ms linear;
+}
+
+.metaLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.etaTag {
+  color: var(--cyan-soft);
+}
+
+.completeTag {
+  color: var(--gold-bright);
+  text-shadow: 0 0 10px var(--glow-gold);
+}
+
+.controlsRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.scaleGroup {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 6px;
+}
+
+.scaleReadout {
+  text-align: center;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.controlButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-chip);
+  box-shadow: 2px 2px 0 var(--pixel-shadow);
+  color: var(--ink-soft);
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.94rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    background var(--duration-fast) var(--ease-snappy),
+    color var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy);
+}
+
+.controlButton:hover:not(:disabled) {
+  border-color: var(--border-warm);
+  background: var(--surface-chip-hover);
+  color: var(--gold-bright);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--pixel-shadow), 0 0 12px var(--glow-warm);
+}
+
+.controlButton:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pixel-shadow);
+}
+
+.controlButton:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.focusButton {
+  width: 100%;
+}
+
+.focusPip {
+  width: 5px;
+  height: 5px;
+  background: var(--ink-mute);
+  transition:
+    background var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy);
+}
+
+.controlActive,
+.controlActive:hover:not(:disabled) {
+  border-color: var(--warm);
+  background: color-mix(in srgb, var(--warm) 22%, var(--surface-chip));
+  color: var(--gold-bright);
+  box-shadow: 2px 2px 0 var(--pixel-shadow), 0 0 14px var(--glow-warm);
+}
+
+.controlActive .focusPip {
+  background: var(--gold-bright);
+  box-shadow: 0 0 8px var(--glow-gold);
+}
+
+.tocNav {
+  margin-top: 12px;
+}
+
+.tocTitle {
+  margin-bottom: 8px;
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--warm);
+}
+
+.tocList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tocLink {
+  display: block;
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid var(--border-subtle);
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--ink-mute);
+  text-decoration: none;
+  transition:
+    color var(--duration-fast) var(--ease-snappy),
+    border-color var(--duration-fast) var(--ease-snappy),
+    padding-left var(--duration-fast) var(--ease-snappy);
+}
+
+.tocLink:hover {
+  color: var(--cream);
+  border-left-color: var(--border-highlight);
+}
+
+.subLink {
+  padding-left: 18px;
+  font-size: 0.8rem;
+}
+
+.activeLink {
+  border-left-color: var(--warm);
+  color: var(--gold-bright);
+  padding-left: 12px;
+}
+
+.subLink.activeLink {
+  padding-left: 20px;
+}

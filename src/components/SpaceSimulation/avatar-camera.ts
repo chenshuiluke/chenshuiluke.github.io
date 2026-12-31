@@ -20,7 +20,7 @@
 import { AIM_POSES, type AimPose } from "@/components/Avatar/aim-poses";
 import { isFlying } from "@/lib/comets";
 import type { Body } from "@/lib/gravity";
-import { isNearView } from "@/lib/screen";
+import { isNearView, PHONE_WIDTH } from "@/lib/screen";
 import { currentView, type AvatarParts, type World } from "./world";
 
 // His face is this far across and down his picture, as a share of its size.
@@ -137,8 +137,16 @@ function aimFor(degreesUp: number) {
   return best;
 }
 
+// Keep the pose upright on phones, including in landscape. Taps still work in Avatar.tsx.
+function canAutoShoot(world: World) {
+  return world.canvas.width > PHONE_WIDTH && !world.isTouchScreen.matches;
+}
+
 // He photographs something at (x, y) on the page.
 export function takePhoto(world: World, x: number, y: number) {
+  if (!canAutoShoot(world)) {
+    return;
+  }
   // How far above (+) or below (-) eye level the subject is, in degrees. 90 is straight overhead.
   const height = world.faceY - y;
   const distanceAcross = Math.abs(x - world.faceX);
@@ -222,6 +230,19 @@ function watchTheHole(world: World, avatar: AvatarParts) {
 export function updateAvatar(world: World) {
   const avatar = world.avatar;
   if (!avatar) {
+    return;
+  }
+  if (!canAutoShoot(world)) {
+    // A resize can interrupt a desktop shot before the camera comes back down.
+    if (world.lowerCameraAt !== Infinity) {
+      poseAvatar(world, null, false, 0);
+      world.flashAt = Infinity;
+      world.lowerCameraAt = Infinity;
+      for (const animation of avatar.flash.getAnimations()) {
+        animation.cancel();
+      }
+    }
+    watchTheHole(world, avatar);
     return;
   }
   // Time for a photo of something passing by?

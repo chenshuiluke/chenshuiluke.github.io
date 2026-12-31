@@ -55,7 +55,7 @@ export function buildBlogIndexJsonLd(posts: Post[]) {
         "@id": `${SITE_URL}/blog#blog`,
         url: `${SITE_URL}/blog`,
         name: `${SITE_NAME} — Blog`,
-        description: "Field notes on fragrance, code, games, anime and photography.",
+        description: `${SITE_NAME}’s blog`,
         inLanguage: "en-US",
         author: PERSON_ENTITY,
         blogPost: posts.map((post) => ({
@@ -100,7 +100,7 @@ export function buildBlogPostingJsonLd(post: Post) {
         publisher: PERSON_ENTITY,
         image: imageUrl,
         keywords: post.tags,
-        articleSection: post.tags[0] ?? "Field Notes",
+        articleSection: post.tags[0] ?? "Blog",
         wordCount: countWords(post.raw),
         timeRequired: toIsoReadingDuration(post.readingTime),
       },
@@ -124,7 +124,7 @@ export function buildTagPageJsonLd(tag: string, posts: Post[]) {
         "@type": "CollectionPage",
         "@id": `${tagUrl}#collection`,
         name: `#${tag} — ${SITE_NAME} Blog`,
-        description: `Field notes and essays tagged #${tag} by ${SITE_NAME}.`,
+        description: `Posts by ${SITE_NAME} tagged #${tag}.`,
         url: tagUrl,
         inLanguage: "en-US",
         mainEntity: {

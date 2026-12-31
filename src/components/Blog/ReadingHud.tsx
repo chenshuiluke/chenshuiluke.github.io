@@ -67,7 +67,7 @@ function HudControls({
         onClick={onToggleFocus}
         className={focusClass}
         aria-pressed={focusMode}
-        aria-label="Toggle cosmic reading focus mode"
+        aria-label="Toggle focus mode"
       >
         <span className={styles.focusPip} aria-hidden="true" />
         {focusMode ? "FOCUS ON" : "FOCUS"}
@@ -263,12 +263,12 @@ export function ReadingHud({ readingTime }: { readingTime: string }) {
   const etaLabel = formatMinutesLeft(totalMinutes, percent);
 
   return (
-    <aside className={styles.rail} aria-label="Reading telemetry, controls, and outline">
+    <aside className={styles.rail} aria-label="Reading progress, controls, and outline">
       <div className={cardClass}>
         <div className={styles.topBar}>
           <span className={styles.label}>
             <span className={isComplete ? `${styles.pip} ${styles.pipComplete}` : styles.pip} aria-hidden="true" />
-            Reading HUD
+            Progress
           </span>
           <span className={styles.percent}>{paddedPercent}%</span>
         </div>

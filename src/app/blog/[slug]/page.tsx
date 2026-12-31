@@ -81,8 +81,7 @@ export default async function PostPage({ params }: { params: Promise<PageAddress
 
   const otherPosts = listedPosts.filter((other) => other.slug !== post.slug).slice(0, POSTS_TO_SUGGEST);
   // The small line above the title: "Field Notes", plus the post's first tag if it has one.
-  const firstTag = post.tags[0];
-  const kicker = firstTag ? `Field Notes · ${firstTag}` : "Field Notes";
+  const kicker = post.tags[0] ?? "Blog";
   const cover = post.cover;
   const jsonLd = serializeJsonLd(buildBlogPostingJsonLd(post));
 

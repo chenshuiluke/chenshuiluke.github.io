@@ -11,7 +11,7 @@ import styles from "./blog.module.css";
 // The blog's front page, at /blog: an editorial header, static topic archive
 // chips, and an interactive quick-filter explorer with featured showcase.
 
-const BLOG_DESCRIPTION = "Field notes on fragrance, code, games, anime and photography.";
+const BLOG_DESCRIPTION = `${SITE_NAME}’s blog`;
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -82,17 +82,7 @@ export default function BlogIndex() {
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
       <header className={styles.indexHeader}>
-        <div className={`pixel-chip ${styles.kickerChip}`}>
-          <span className={styles.kickerStar} aria-hidden="true">✦</span>
-          Field Notes
-        </div>
-        <h1 className={`title-screen ${styles.title}`}>
-          Perfume notes and <em>patch notes.</em>
-        </h1>
-        <p className={styles.deck}>
-          Fragrance, code, games, anime, and photography — plus the small
-          rituals that tie it all together.
-        </p>
+        <h1 className={`title-screen ${styles.title}`}>Blog</h1>
         {listedTags.length > 0 && (
           <nav className={styles.tagNav} aria-label="Browse topic archive pages">
             <ul className={styles.tagBar}>

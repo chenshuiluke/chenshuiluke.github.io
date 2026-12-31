@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { GravityText } from "@/components/GravityText/GravityText";
-import { DriftTelemetry } from "@/components/SiteChrome/DriftTelemetry";
 import { SiteChrome } from "@/components/SiteChrome/SiteChrome";
 import styles from "./not-found.module.css";
 
@@ -10,7 +9,7 @@ import styles from "./not-found.module.css";
 // GravityText wraps words so that SpaceSimulation can lean each one toward
 // the black hole. The buttons' labels are marked the same way by hand.
 
-export const metadata: Metadata = { title: "Lost in space" };
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
@@ -23,32 +22,13 @@ export default function NotFound() {
           <div className={styles.portalCrosshairY} />
         </div>
 
-        <p className={`pixel-chip ${styles.signalBadge}`}>
-          <span className={styles.signalDot} aria-hidden="true" />
-          <span data-hole-text>Signal lost · Event Horizon 404</span>
-        </p>
-
-        <p className={styles.code} aria-hidden="true">
+        <p className={styles.code}>
           <GravityText>404</GravityText>
         </p>
 
         <h1 className={`title-screen ${styles.title}`}>
-          <GravityText>Lost in space.</GravityText>
+          <GravityText>Page not found</GravityText>
         </h1>
-
-        <div className={`pixel-panel ${styles.card}`}>
-          <div className={styles.cardHeader}>
-            <span className={styles.cardTag}>TELEMETRY LOG</span>
-            <span className={styles.cardStatus}>SECTOR // UNKNOWN</span>
-          </div>
-          <p className={styles.text}>
-            <GravityText>
-              This route drifted past the event horizon. Steer back to charted
-              coordinates or explore the field notes.
-            </GravityText>
-          </p>
-          <DriftTelemetry />
-        </div>
 
         <div className={styles.buttons}>
           <Link href="/" className="pixel-button-primary">

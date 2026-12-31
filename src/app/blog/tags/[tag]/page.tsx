@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<PageAddress
   const { tag } = await params;
   const tagPath = `/blog/tags/${encodeURIComponent(tag)}`;
   const title = `#${tag} — Blog`;
-  const description = `Field notes and essays tagged #${tag} by ${SITE_NAME}.`;
+  const description = `Posts by ${SITE_NAME} tagged #${tag}.`;
   return {
     title,
     description,
@@ -55,7 +55,7 @@ export default async function TagPage({ params }: { params: Promise<PageAddress>
   if (postsWithTag.length === 0) {
     notFound();
   }
-  const postCount = postsWithTag.length === 1 ? "1 essay" : `${postsWithTag.length} essays`;
+  const postCount = postsWithTag.length === 1 ? "1 post" : `${postsWithTag.length} posts`;
   const jsonLd = serializeJsonLd(buildTagPageJsonLd(tag, postsWithTag));
 
   return (
@@ -72,10 +72,6 @@ export default async function TagPage({ params }: { params: Promise<PageAddress>
       </div>
 
       <header className={styles.header}>
-        <div className={`pixel-chip ${styles.kickerChip}`}>
-          <span className={styles.kickerStar} aria-hidden="true">✦</span>
-          Topic archive
-        </div>
         <div className={styles.tagTitleRow}>
           <h1 className={`title-screen ${styles.title}`}>#{tag}</h1>
           <p className={styles.postCount}>{postCount}</p>

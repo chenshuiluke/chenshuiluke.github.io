@@ -5,7 +5,7 @@ import { EMAIL } from "@/lib/site";
 import styles from "./Intro.module.css";
 
 // The introduction at the top of the home page: the avatar, role badge,
-// greeting, brief field note, and primary/secondary actions.
+// greeting, and links to email and the blog.
 //
 // GravityText wraps words so that SpaceSimulation can lean each one toward
 // the black hole. Button labels are marked the same way by hand.
@@ -21,11 +21,6 @@ export function Intro() {
       <h1 className={`title-screen ${styles.headline}`}>
         <GravityText>{"Hello, I'm Luke."}</GravityText>
       </h1>
-      <p className={styles.deck}>
-        <GravityText>
-          Building for the web from Jamaica — field notes on code, games, cameras &amp; craft.
-        </GravityText>
-      </p>
       <div className={styles.buttonRow}>
         <a href={`mailto:${EMAIL}`} className="pixel-button-primary">
           <span data-hole-text>

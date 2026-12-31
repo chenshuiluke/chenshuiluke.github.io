@@ -139,7 +139,7 @@ export function PostCard({
             {formatDate(post.date)}
           </time>
           <span className={styles.readCue}>
-            {isFeatured ? "Read essay" : "Read"}
+            {isFeatured ? "Read post" : "Read"}
             <span className={styles.arrow} aria-hidden="true">→</span>
           </span>
         </div>

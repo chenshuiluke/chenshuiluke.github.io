@@ -8,8 +8,8 @@ const ACTIVE_OFFSET_PX = 160;
 const BOTTOM_THRESHOLD_PX = 40;
 
 const FALLBACK_LANDMARKS: TocEntry[] = [
-  { id: "post-masthead", label: "Dispatch", level: 2 },
-  { id: "post-essay", label: "Essay", level: 2 },
+  { id: "post-masthead", label: "Title", level: 2 },
+  { id: "post-essay", label: "Post", level: 2 },
   { id: "post-author", label: "Author", level: 2 },
   { id: "post-continue", label: "Continue reading", level: 2 },
 ];

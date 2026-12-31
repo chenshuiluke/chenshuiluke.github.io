@@ -9,11 +9,11 @@ import type { PostPreview } from "./PostCard";
 import { PostCardGrid } from "./PostCardGrid";
 import styles from "./BlogArchiveExplorer.module.css";
 
-function formatEssayCount(count: number): string {
+function formatPostCount(count: number): string {
   if (count === 1) {
-    return "1 essay";
+    return "1 post";
   }
-  return `${count} essays`;
+  return `${count} posts`;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -71,7 +71,7 @@ function FilterToolbar({
   }
 
   return (
-    <div className={`pixel-panel ${styles.toolbar}`} role="search" aria-label="Filter essays">
+    <div className={`pixel-panel ${styles.toolbar}`} role="search" aria-label="Filter posts">
       <div className={styles.searchBox}>
         <span className={styles.prompt} aria-hidden="true">&gt;_</span>
         <input
@@ -82,7 +82,7 @@ function FilterToolbar({
           onKeyDown={handleInputKeyDown}
           placeholder="Filter by title or #tag..."
           className={styles.input}
-          aria-label="Filter dispatches by title, summary, or tag (press slash to focus)"
+          aria-label="Filter posts by title, summary, or tag (press slash to focus)"
         />
         {query.length > 0 ? (
           <button
@@ -137,8 +137,8 @@ function FilteredResults({
   onReset: () => void;
 }) {
   const matchHeading = filteredPosts.length === 1
-    ? "1 matching dispatch"
-    : `${filteredPosts.length} matching dispatches`;
+    ? "1 matching post"
+    : `${filteredPosts.length} matching posts`;
 
   return (
     <section className={styles.resultsSection} aria-live="polite">
@@ -164,9 +164,8 @@ function FilteredResults({
         <PostCardGrid posts={filteredPosts} />
       ) : (
         <div className={`pixel-panel ${styles.emptyState}`}>
-          <div className={styles.emptyKicker}>Signal scan · 0 hits</div>
           <p className={styles.emptyCopy}>
-            No essays matched your current filter. Try another keyword or clear the filter to view all dispatches.
+            Try a different title or tag.
           </p>
           <button type="button" onClick={onReset} className="pixel-button">
             Reset filter
@@ -265,8 +264,8 @@ export function BlogArchiveExplorer({
           {featuredPost && (
             <section className={styles.featuredSection} aria-labelledby="latest-heading">
               <div className={styles.sectionHead}>
-                <h2 id="latest-heading" className={styles.sectionTitle}>Latest dispatch</h2>
-                <span className={styles.postCount}>{formatEssayCount(posts.length)} total</span>
+                <h2 id="latest-heading" className={styles.sectionTitle}>Latest post</h2>
+                <span className={styles.postCount}>{formatPostCount(posts.length)} total</span>
               </div>
               <PostCard post={featuredPost} variant="featured" />
             </section>
@@ -275,8 +274,8 @@ export function BlogArchiveExplorer({
           {archivePosts.length > 0 && (
             <section className={styles.archiveSection} aria-labelledby="archive-heading">
               <div className={styles.sectionHead}>
-                <h2 id="archive-heading" className={styles.sectionTitle}>More essays</h2>
-                <span className={styles.postCount}>{formatEssayCount(archivePosts.length)}</span>
+                <h2 id="archive-heading" className={styles.sectionTitle}>More posts</h2>
+                <span className={styles.postCount}>{formatPostCount(archivePosts.length)}</span>
               </div>
               <PostCardGrid posts={archivePosts} />
             </section>

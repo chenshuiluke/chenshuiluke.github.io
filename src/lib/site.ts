@@ -6,11 +6,11 @@ export const SITE_NAME = "Luke Chen Shui";
 
 // One or two sentences about the site, shown by search engines and link previews.
 export const SITE_DESCRIPTION =
-  "Luke Chen Shui is a full stack software engineer in Jamaica. Code, plus field notes on games, fragrance, photography and anime.";
+  "Luke Chen Shui is a full stack software engineer in Jamaica.";
 
 // Shown on the card under every blog post.
 export const AUTHOR_BIO =
-  "Full Stack Software Engineer in Jamaica. Writes about games, fragrances, tools, photography, anime and other random stuff.";
+  "Full stack software engineer in Jamaica.";
 
 export const EMAIL = "chenshuiluke@gmail.com";
 export const GITHUB_URL = "https://github.com/chenshuiluke";
